@@ -5,7 +5,6 @@ import com.taller.vehiculos.model.Trabajo;
 import com.taller.vehiculos.model.Vehiculo;
 import javafx.geometry.Insets;
 import javafx.print.PrinterJob;
-import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
@@ -283,9 +282,9 @@ public final class ExportService {
             if (!job.showPrintDialog(owner)) {
                 return;
             }
-            Node tarjeta = tarjetaVisual(v);
+            VBox tarjeta = tarjetaVisual(v);
             tarjeta.applyCss();
-            tarjeta.layout();
+            tarjeta.autosize();
             if (job.printPage(tarjeta)) {
                 job.endJob();
                 info("Impresión enviada", "La tarjeta se envió a la impresora correctamente.");
