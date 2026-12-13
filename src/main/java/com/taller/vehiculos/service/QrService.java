@@ -8,6 +8,8 @@ import com.taller.vehiculos.model.DetalleVehiculo;
 import com.taller.vehiculos.model.Vehiculo;
 
 import java.io.ByteArrayOutputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 
 /**
@@ -28,6 +30,41 @@ public final class QrService {
         } catch (Exception e) {
             throw new RuntimeException("No se pudo generar el código QR: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * Contenido del QR como URL: al escanearlo, cualquier celular abre el navegador
+     * (Google) con la información del vehículo visible en la búsqueda.
+     */
+    public static String contenidoUrl(Vehiculo v) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Vehiculo #").append(v.getId());
+        sb.append(" | ").append(ascii(v.getMarca())).append(' ').append(ascii(v.getModelo()));
+        if (v.getAnio() != null) {
+            sb.append(" | ").append(v.getAnio());
+        }
+        if (noVacio(v.getPlaca())) {
+            sb.append(" | Placa ").append(ascii(v.getPlaca()));
+        }
+        sb.append(" | Tipo ").append(ascii(v.getTipo()));
+        if (noVacio(v.getClienteNombre())) {
+            sb.append(" | Cliente ").append(ascii(v.getClienteNombre()));
+        }
+        if (noVacio(v.getClienteTelefono())) {
+            sb.append(" | Tel ").append(ascii(v.getClienteTelefono()));
+        }
+        sb.append(" | Ingreso ").append(v.getFechaIngreso());
+        sb.append(" | Trabajos: ").append(v.getTrabajos().size())
+          .append(" ($").append(String.format("%.2f", v.getTotalTrabajos())).append(")");
+        int numero = 1;
+        for (var t : v.getTrabajos()) {
+            sb.append(" | ").append(numero++).append(". ").append(ascii(t.getDescripcion()));
+        }
+        String datos = sb.toString();
+        if (datos.length() > 900) {
+            datos = datos.substring(0, 900);
+        }
+        return "https://www.google.com/search?q=" + URLEncoder.encode(datos, StandardCharsets.UTF_8);
     }
 
     public static String contenido(Vehiculo v) {

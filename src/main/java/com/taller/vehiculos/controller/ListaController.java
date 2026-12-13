@@ -197,7 +197,7 @@ public class ListaController {
             if (f != null) {
                 info("Código QR generado",
                         "El QR se guardó en:\n" + f.getAbsolutePath()
-                                + "\n\nSe puede imprimir y pegar en el vehículo: al escanearlo con el celular se ven los datos.");
+                                + "\n\nAl escanearlo con el celular se abre el navegador (Google) con la información del vehículo.");
             }
         } catch (ExportacionException e) {
             error("Error al exportar", e.getMessage());

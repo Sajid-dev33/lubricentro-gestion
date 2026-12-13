@@ -87,12 +87,12 @@ public class ExportService implements IExportador {
             return null;
         }
         try (PDDocument doc = new PDDocument()) {
-            PdfSalida out = new PdfSalida(doc);
-            out.linea(true, 18, "TARJETA DEL VEHICULO");
-            byte[] qr = QrService.generarPng(QrService.contenido(v), 320);
+            PdfSalida out = new PdfSalida(doc, 785, 13);
+            out.linea(true, 15, "TARJETA / BOLETA DEL VEHICULO");
+            byte[] qr = QrService.generarPng(QrService.contenidoUrl(v), 320);
             PDImageXObject imagen = PDImageXObject.createFromByteArray(doc, qr, "qr.png");
-            out.imagen(imagen, 445, 620, 120, 120);
-            out.y = 720;
+            out.imagen(imagen, 495, 700, 90, 90);
+            out.y = 760;
             out.dato("ID", String.valueOf(v.getId()));
             out.dato("Tipo", v.getTipo());
             out.dato("Marca", v.getMarca());
@@ -132,8 +132,7 @@ public class ExportService implements IExportador {
                 }
             }
             out.asegurarEspacio();
-            out.espaciar();
-            out.linea(false, 8, "Generado el " + LocalDateTime.now()
+            out.linea(false, 7, "Generado el " + LocalDateTime.now()
                     .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) + "  |  Gestión de Vehículos");
             out.cerrar();
             doc.save(destino);
@@ -153,7 +152,7 @@ public class ExportService implements IExportador {
             return null;
         }
         try (PDDocument doc = new PDDocument()) {
-            PdfSalida out = new PdfSalida(doc);
+            PdfSalida out = new PdfSalida(doc, 750, 16);
             out.linea(true, 18, "REPORTE DE VEHÍCULOS");
             out.linea(false, 10, vehiculos.size() + " vehículo(s)  |  Generado el "
                     + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
@@ -186,7 +185,7 @@ public class ExportService implements IExportador {
             return null;
         }
         try {
-            byte[] png = QrService.generarPng(QrService.contenido(v), 600);
+            byte[] png = QrService.generarPng(QrService.contenidoUrl(v), 600);
             Files.write(destino.toPath(), png);
             return destino;
         } catch (Exception e) {
@@ -343,11 +342,15 @@ public class ExportService implements IExportador {
     private static final class PdfSalida {
 
         private final PDDocument doc;
+        private final float yInicial;
+        private final float paso;
         private PDPageContentStream cs;
-        private float y = 750;
+        private float y;
 
-        private PdfSalida(PDDocument doc) throws IOException {
+        private PdfSalida(PDDocument doc, float yInicial, float paso) throws IOException {
             this.doc = doc;
+            this.yInicial = yInicial;
+            this.paso = paso;
             nuevaPagina();
         }
 
@@ -355,11 +358,11 @@ public class ExportService implements IExportador {
             PDPage pagina = new PDPage(PDRectangle.LETTER);
             doc.addPage(pagina);
             cs = new PDPageContentStream(doc, pagina);
-            y = 750;
+            y = yInicial;
         }
 
         private void asegurarEspacio() throws IOException {
-            if (y < 80) {
+            if (y < 60) {
                 cs.close();
                 nuevaPagina();
             }
@@ -375,21 +378,21 @@ public class ExportService implements IExportador {
             cs.newLineAtOffset(50, y);
             cs.showText(truncar(texto == null ? "" : texto, 90));
             cs.endText();
-            y -= 16;
+            y -= paso;
         }
 
         private void dato(String etiqueta, String valor) throws IOException {
             cs.beginText();
-            cs.setFont(PDType1Font.HELVETICA_BOLD, 10);
+            cs.setFont(PDType1Font.HELVETICA_BOLD, 9);
             cs.newLineAtOffset(50, y);
             cs.showText(truncar((etiqueta == null ? "" : etiqueta) + ":", 25));
             cs.endText();
             cs.beginText();
-            cs.setFont(PDType1Font.HELVETICA, 10);
-            cs.newLineAtOffset(160, y);
-            cs.showText(truncar(valor == null ? "" : valor, 80));
+            cs.setFont(PDType1Font.HELVETICA, 9);
+            cs.newLineAtOffset(150, y);
+            cs.showText(truncar(valor == null ? "" : valor, 85));
             cs.endText();
-            y -= 15;
+            y -= paso - 1;
         }
 
         private void titulo(String texto) throws IOException {

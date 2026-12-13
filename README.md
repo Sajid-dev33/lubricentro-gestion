@@ -21,7 +21,9 @@ información en **PDF con código QR**, **QR en PNG**, **reporte PDF** y **CSV**
 - Ver detalles completos, editar (carga el vehículo en la Vista 1) y eliminar con confirmación.
 - Exportar desde ambas vistas:
   - **Tarjeta PDF con código QR** (una hoja con todos los datos + QR + lista de trabajos y total).
-  - **QR en PNG** para imprimir y pegar en el vehículo (al escanearlo con el celular se ven los datos).
+  - **QR en PNG / en el PDF** para imprimir y pegar en el vehículo: al escanearlo con el celular se abre
+    el navegador (Google) con la información del vehículo visible en la búsqueda. El PDF tiene formato
+    compacto tipo **boleta**, listo para imprimir para el cliente.
   - **Reporte PDF** de todos los vehículos filtrados.
   - **CSV** compatible con Excel.
   - **Imprimir** la tarjeta directamente (si hay impresora instalada).
@@ -131,7 +133,10 @@ y usa la excepción `ValidacionException`, que acumula y muestra **todos** los e
 - **Tipos de vehículo y sus campos específicos:** edita el mapa `CAMPOS_POR_TIPO` al inicio de
   `FormController.java`. Cada tipo es una lista de nombres de campos; se guardan como detalles
   adicionales en la base de datos.
-- **Formato del QR:** `QrService.contenido(...)` arma el texto que va dentro del QR.
+- **Contenido del QR:** `QrService.contenidoUrl(...)` arma la URL de Google que se escanea
+  (y `QrService.contenido(...)` genera el resumen en texto plano, por si algún día se prefiere).
+  Nota: para que el QR abra una **página web propia** con la ficha del vehículo haría falta un
+  servidor/hosting donde publicar los datos; hoy el QR lleva los datos dentro de la propia URL.
 - **Diseño del PDF:** `ExportService.exportarTarjetaPdfConAviso(...)`.
 
 ## Dependencias usadas
