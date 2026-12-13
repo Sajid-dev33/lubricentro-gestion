@@ -8,6 +8,7 @@ import com.taller.vehiculos.model.DetalleVehiculo;
 import com.taller.vehiculos.model.Trabajo;
 import com.taller.vehiculos.model.Vehiculo;
 
+import java.io.ByteArrayOutputStream;
 import java.text.Normalizer;
 
 /**
