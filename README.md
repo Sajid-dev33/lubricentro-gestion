@@ -1,1 +1,121 @@
-# lubricentro-gestion
+# Gestión de Vehículos
+
+Programa de escritorio (Java + JavaFX, arquitectura MVC, Maven) para registrar los datos y detalles de un
+vehículo en lugar de usar tarjetas físicas o papel. Guarda todo en una base de datos **SQLite local**
+(¡sin instalar nada más!), permite agregar detalles adicionales y trabajos realizados, y exporta la
+información en **PDF con código QR**, **QR en PNG**, **reporte PDF** y **CSV**.
+
+## Funcionalidades
+
+**Vista 1 — Registrar vehículo**
+- Tipo de vehículo (Automóvil, Motocicleta, Camión, Maquinaria, Otro). Al cambiar el tipo aparecen
+  campos específicos de ese tipo (puertas, cilindrada, ejes, etc.).
+- Datos generales: marca, modelo, año, placa, VIN, color, kilometraje, cliente, teléfono,
+  fecha de ingreso, observaciones.
+- Detalles adicionales: el usuario puede agregar cuantos pares *detalle → valor* quiera.
+- Trabajos realizados: lista con fecha, descripción y costo, con total automático.
+- Validaciones y mensajes de error claros en español.
+
+**Vista 2 — Vehículos guardados**
+- Tabla con todo lo que está en la base de datos, con buscador y ordenamiento por columna.
+- Ver detalles completos, editar (carga el vehículo en la Vista 1) y eliminar con confirmación.
+- Exportar desde ambas vistas:
+  - **Tarjeta PDF con código QR** (una hoja con todos los datos + QR + lista de trabajos y total).
+  - **QR en PNG** para imprimir y pegar en el vehículo (al escanearlo con el celular se ven los datos).
+  - **Reporte PDF** de todos los vehículos filtrados.
+  - **CSV** compatible con Excel.
+  - **Imprimir** la tarjeta directamente (si hay impresora instalada).
+
+## Requisitos
+
+1. [IntelliJ IDEA](https://www.jetbrains.com/idea/) (Community sirve).
+2. **JDK 17 o superior** instalado (recomendado: [Eclipse Temurin 17](https://adoptium.net) o 21).
+   En IntelliJ: `File > Project Structure > Project > SDK`.
+3. Internet la primera vez (Maven descarga las dependencias automáticamente).
+
+## Abrir y ejecutar desde IntelliJ (sin terminal)
+
+1. `File > Open...` y selecciona la carpeta del proyecto (`gestion-vehiculos`).
+2. Espera a que IntelliJ indexe y descargue las dependencias de Maven.
+3. Para ejecutar: abre el panel **Maven** (borde derecho) → `Plugins > javafx > javafx:run`.
+   - También puedes crear una configuración de ejecución: `Run > Edit Configurations > + > Maven`,
+     y en *Run* escribir: `clean javafx:run`.
+   - O simplemente ejecuta `scripts/ejecutar-app.bat`.
+
+## Crear el ejecutable (.exe) para el cliente
+
+El cliente no necesita instalar Java ni usar comandos: se genera una carpeta portable con su propio
+`GestionVehiculos.exe`.
+
+1. Genera el ejecutable **en Windows** con cualquiera de estas opciones:
+   - Doble clic a `scripts/crear-exe.bat`, o
+   - IntelliJ: panel **Maven** → pestaña *Profiles* → marca ✅ `exe` → luego `Lifecycle > package`.
+2. El resultado queda en `target/jpackage/GestionVehiculos/`. Contiene `GestionVehiculos.exe`.
+3. Comprime esa carpeta en un **ZIP** y entrégaselo al cliente: descomprime y doble clic. Listo.
+
+> Si prefieres un **instalador .msi** (con icono en el menú inicio), instala
+> [WiX Toolset 3.x](https://wixtoolset.org/) y en el `pom.xml`, dentro del perfil `exe`,
+> cambia `<type>APP_IMAGE</type>` por `<type>MSI</type>`.
+>
+> El .exe solo puede generarse en Windows (para un exe de Windows, compila desde Windows).
+
+## Dónde se guardan los datos
+
+La base de datos SQLite se crea sola la primera vez que se abre el programa:
+
+- **Windows:** `C:\Users\<usuario>\AppData\Roaming\GestionVehiculos\gestion.db`
+- **Linux/Mac:** `~/.gestion-vehiculos/gestion.db`
+
+Para hacer respaldo, basta copiar ese archivo. El programa muestra la ruta en la parte inferior de la
+Vista 2.
+
+## Estructura del proyecto (MVC)
+
+```
+gestion-vehiculos/
+├── pom.xml                                  # Maven: dependencias y plugins (javafx, shade, jpackage)
+├── scripts/
+│   ├── ejecutar-app.bat                     # ejecutar en modo desarrollo
+│   └── crear-exe.bat                        # genera el .exe portable para el cliente
+└── src/main/
+    ├── java/com/taller/vehiculos/
+    │   ├── App.java                         # Application JavaFX: arma las 2 vistas en pestañas
+    │   ├── Launcher.java                    # punto de entrada del JAR/ejecutable
+    │   ├── controller/                      # CAPA CONTROLADOR (MVC)
+    │   │   ├── AppContext.java              # comunicación entre las dos vistas
+    │   │   ├── FormController.java          # Vista 1: formulario + campos por tipo
+    │   │   └── ListaController.java         # Vista 2: tabla, buscador, exportaciones
+    │   ├── model/                           # CAPA MODELO (MVC)
+    │   │   ├── Vehiculo.java
+    │   │   ├── DetalleVehiculo.java
+    │   │   ├── Trabajo.java
+    │   │   └── dao/
+    │   │       ├── Database.java            # conexión y esquema SQLite (se crea sola)
+    │   │       └── VehiculoDAO.java         # guardar / listar / eliminar (transaccional)
+    │   └── service/
+    │       ├── QrService.java               # genera el QR (ZXing)
+    │       └── ExportService.java           # PDF (PDFBox), QR PNG, CSV, impresión
+    └── resources/com/taller/vehiculos/
+        ├── view/
+        │   ├── form_view.fxml               # Vista 1 (FXML)
+        │   └── lista_view.fxml              # Vista 2 (FXML)
+        └── styles.css
+```
+
+## Personalización rápida
+
+- **Tipos de vehículo y sus campos específicos:** edita el mapa `CAMPOS_POR_TIPO` al inicio de
+  `FormController.java`. Cada tipo es una lista de nombres de campos; se guardan como detalles
+  adicionales en la base de datos.
+- **Formato del QR:** `QrService.contenido(...)` arma el texto que va dentro del QR.
+- **Diseño del PDF:** `ExportService.exportarTarjetaPdfConAviso(...)`.
+
+## Dependencias usadas
+
+| Librería | Uso |
+|---|---|
+| JavaFX 17 | Interfaz gráfica |
+| SQLite JDBC | Base de datos local (sin servidor) |
+| ZXing | Generación del código QR |
+| Apache PDFBox | Exportación a PDF |
+| jpackage (JDK) | Generación del .exe portable |

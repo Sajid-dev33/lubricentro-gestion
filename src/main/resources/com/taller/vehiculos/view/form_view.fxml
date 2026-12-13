@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fitToWidth="true" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.taller.vehiculos.controller.FormController">
+    <content>
+        <VBox spacing="14">
+            <padding>
+                <Insets top="18" right="20" bottom="18" left="20"/>
+            </padding>
+
+            <Label fx:id="lblTitulo" text="Registrar nuevo vehículo" styleClass="titulo"/>
+
+            <Label text="Datos generales" styleClass="titulo-seccion"/>
+            <GridPane hgap="12" vgap="10">
+                <columnConstraints>
+                    <ColumnConstraints/>
+                    <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                    <ColumnConstraints/>
+                    <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                </columnConstraints>
+                <children>
+                    <Label text="Tipo de vehículo *" styleClass="label-form" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                    <ComboBox fx:id="cmbTipo" promptText="Seleccione el tipo" maxWidth="Infinity"
+                              GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                    <Label text="Marca *" styleClass="label-form" GridPane.columnIndex="2" GridPane.rowIndex="0"/>
+                    <TextField fx:id="txtMarca" promptText="Ej. Toyota" GridPane.columnIndex="3" GridPane.rowIndex="0"/>
+
+                    <Label text="Modelo" styleClass="label-form" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                    <TextField fx:id="txtModelo" promptText="Ej. Hilux" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                    <Label text="Año" styleClass="label-form" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
+                    <TextField fx:id="txtAnio" promptText="Ej. 2020" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
+
+                    <Label text="Placa" styleClass="label-form" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                    <TextField fx:id="txtPlaca" promptText="Ej. ABC-1234" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                    <Label text="Color" styleClass="label-form" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
+                    <TextField fx:id="txtColor" GridPane.columnIndex="3" GridPane.rowIndex="2"/>
+
+                    <Label text="N° de serie (VIN)" styleClass="label-form" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
+                    <TextField fx:id="txtVin" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                    <Label text="Kilometraje" styleClass="label-form" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
+                    <TextField fx:id="txtKilometraje" promptText="Ej. 85000" GridPane.columnIndex="3" GridPane.rowIndex="3"/>
+                </children>
+            </GridPane>
+
+            <Label text="Datos del cliente" styleClass="titulo-seccion"/>
+            <GridPane hgap="12" vgap="10">
+                <columnConstraints>
+                    <ColumnConstraints/>
+                    <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                    <ColumnConstraints/>
+                    <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                </columnConstraints>
+                <children>
+                    <Label text="Cliente" styleClass="label-form" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                    <TextField fx:id="txtCliente" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                    <Label text="Teléfono" styleClass="label-form" GridPane.columnIndex="2" GridPane.rowIndex="0"/>
+                    <TextField fx:id="txtTelefono" GridPane.columnIndex="3" GridPane.rowIndex="0"/>
+
+                    <Label text="Fecha de ingreso" styleClass="label-form" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                    <DatePicker fx:id="dpFecha" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                </children>
+            </GridPane>
+
+            <Label text="Observaciones" styleClass="label-form"/>
+            <TextArea fx:id="txtObservaciones" prefRowCount="2" wrapText="true"/>
+
+            <Separator/>
+
+            <Label text="Campos específicos del tipo" styleClass="titulo-seccion"/>
+            <GridPane fx:id="gridEspecificos" hgap="12" vgap="10">
+                <columnConstraints>
+                    <ColumnConstraints/>
+                    <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                </columnConstraints>
+            </GridPane>
+
+            <Separator/>
+
+            <Label text="Detalles adicionales" styleClass="titulo-seccion"/>
+            <HBox spacing="8">
+                <TextField fx:id="txtClave" promptText="Detalle (ej. Llantas)" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <TextField fx:id="txtValor" promptText="Valor (ej. Nuevas)" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <Button text="Agregar detalle" onAction="#agregarDetalle"/>
+            </HBox>
+            <TableView fx:id="tablaDetalles" prefHeight="140">
+                <columns>
+                    <TableColumn fx:id="colClave" text="Detalle" prefWidth="250"/>
+                    <TableColumn fx:id="colValor" text="Valor" prefWidth="500"/>
+                </columns>
+                <placeholder>
+                    <Label text="Sin detalles adicionales"/>
+                </placeholder>
+            </TableView>
+            <HBox spacing="8">
+                <Button text="Quitar detalle seleccionado" onAction="#quitarDetalle"/>
+            </HBox>
+
+            <Label text="Trabajos realizados" styleClass="titulo-seccion"/>
+            <HBox spacing="8">
+                <DatePicker fx:id="dpFechaTrabajo" prefWidth="140"/>
+                <TextField fx:id="txtDescripcionTrabajo" promptText="Descripción del trabajo (ej. Cambio de aceite)"
+                           HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <TextField fx:id="txtCostoTrabajo" promptText="Costo" prefWidth="110"/>
+                <Button text="Agregar trabajo" onAction="#agregarTrabajo"/>
+            </HBox>
+            <TableView fx:id="tablaTrabajos" prefHeight="180">
+                <columns>
+                    <TableColumn fx:id="colTrabajoFecha" text="Fecha" prefWidth="110"/>
+                    <TableColumn fx:id="colTrabajoDescripcion" text="Descripción" prefWidth="520"/>
+                    <TableColumn fx:id="colTrabajoCosto" text="Costo" prefWidth="120"/>
+                </columns>
+                <placeholder>
+                    <Label text="Sin trabajos registrados"/>
+                </placeholder>
+            </TableView>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Button text="Quitar trabajo seleccionado" onAction="#quitarTrabajo"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="lblTotal" text="Total de trabajos: $0.00" styleClass="lbl-total"/>
+            </HBox>
+
+            <Separator/>
+
+            <HBox spacing="10">
+                <Button text="Guardar vehículo" onAction="#guardar" styleClass="boton-primario"/>
+                <Button text="Limpiar formulario" onAction="#limpiar"/>
+            </HBox>
+        </VBox>
+    </content>
+</ScrollPane>

@@ -1,0 +1,49 @@
+.root {
+    -fx-font-size: 13px;
+}
+
+.titulo {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f2d3d;
+}
+
+.titulo-seccion {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2c72d6;
+}
+
+.label-form {
+    -fx-font-weight: bold;
+    -fx-text-fill: #333333;
+}
+
+.texto-tenue {
+    -fx-text-fill: #777777;
+    -fx-font-size: 11px;
+}
+
+.lbl-total {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.boton-primario {
+    -fx-background-color: #2c72d6;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.boton-primario:hover {
+    -fx-background-color: #1f5cb8;
+}
+
+.boton-peligro {
+    -fx-background-color: #d9534f;
+    -fx-text-fill: white;
+}
+
+.boton-peligro:hover {
+    -fx-background-color: #c9302c;
+}
