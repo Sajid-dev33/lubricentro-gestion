@@ -7,50 +7,54 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox spacing="12" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+<VBox spacing="16" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.taller.vehiculos.controller.ListaController">
     <padding>
-        <Insets top="18" right="20" bottom="18" left="20"/>
+        <Insets top="24" right="28" bottom="24" left="28"/>
     </padding>
 
-    <Label text="Vehículos guardados" styleClass="titulo"/>
+    <Label text="Vehículos guardados" styleClass="titulo-pagina"/>
 
-    <HBox spacing="8">
-        <TextField fx:id="txtBuscar" promptText="Buscar por tipo, marca, modelo, placa, cliente o fecha..."
-                   HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-        <Button text="Exportar tarjeta PDF (QR)" onAction="#exportarTarjeta"/>
-        <Button text="Exportar QR (PNG)" onAction="#exportarQr"/>
-        <Button text="Reporte PDF" onAction="#exportarReporte"/>
-        <Button text="Exportar CSV" onAction="#exportarCsv"/>
-    </HBox>
+    <VBox spacing="10" styleClass="tarjeta">
+        <HBox spacing="8">
+            <TextField fx:id="txtBuscar" promptText="Buscar por tipo, marca, modelo, placa, cliente o fecha..."
+                       HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+            <Button text="Tarjeta PDF (QR)" onAction="#exportarTarjeta"/>
+            <Button text="QR (PNG)" onAction="#exportarQr"/>
+            <Button text="Reporte PDF" onAction="#exportarReporte"/>
+            <Button text="CSV" onAction="#exportarCsv"/>
+        </HBox>
+    </VBox>
 
-    <TableView fx:id="tabla" VBox.vgrow="ALWAYS">
-        <columns>
-            <TableColumn fx:id="colId" text="ID" prefWidth="50"/>
-            <TableColumn fx:id="colTipo" text="Tipo" prefWidth="110"/>
-            <TableColumn fx:id="colMarca" text="Marca" prefWidth="100"/>
-            <TableColumn fx:id="colModelo" text="Modelo" prefWidth="120"/>
-            <TableColumn fx:id="colAnio" text="Año" prefWidth="60"/>
-            <TableColumn fx:id="colPlaca" text="Placa" prefWidth="100"/>
-            <TableColumn fx:id="colCliente" text="Cliente" prefWidth="150"/>
-            <TableColumn fx:id="colFecha" text="Ingreso" prefWidth="100"/>
-            <TableColumn fx:id="colTotal" text="Total trabajos" prefWidth="110"/>
-        </columns>
-        <placeholder>
-            <Label text="No hay vehículos guardados todavía"/>
-        </placeholder>
-        <columnResizePolicy>
-            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
-        </columnResizePolicy>
-    </TableView>
-
-    <HBox spacing="8">
-        <Button text="Ver detalles" onAction="#verDetalles" styleClass="boton-primario"/>
-        <Button text="Editar" onAction="#editar"/>
-        <Button text="Eliminar" onAction="#eliminar" styleClass="boton-peligro"/>
-    </HBox>
-
-    <Label fx:id="lblDb" styleClass="texto-tenue"/>
+    <VBox spacing="10" styleClass="tarjeta" VBox.vgrow="ALWAYS">
+        <TableView fx:id="tabla" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colId" text="ID" prefWidth="50"/>
+                <TableColumn fx:id="colTipo" text="Tipo" prefWidth="110"/>
+                <TableColumn fx:id="colMarca" text="Marca" prefWidth="100"/>
+                <TableColumn fx:id="colModelo" text="Modelo" prefWidth="120"/>
+                <TableColumn fx:id="colAnio" text="Año" prefWidth="60"/>
+                <TableColumn fx:id="colPlaca" text="Placa" prefWidth="100"/>
+                <TableColumn fx:id="colCliente" text="Cliente" prefWidth="150"/>
+                <TableColumn fx:id="colFecha" text="Ingreso" prefWidth="100"/>
+                <TableColumn fx:id="colTotal" text="Total trabajos" prefWidth="110"/>
+            </columns>
+            <placeholder>
+                <Label text="No hay vehículos guardados todavía"/>
+            </placeholder>
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+            </columnResizePolicy>
+        </TableView>
+        <HBox spacing="8">
+            <Button text="Ver detalles" onAction="#verDetalles" styleClass="boton-primario"/>
+            <Button text="Editar" onAction="#editar"/>
+            <Button text="Eliminar" onAction="#eliminar" styleClass="boton-peligro"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblDb" styleClass="texto-tenue" alignment="CENTER_RIGHT"/>
+        </HBox>
+    </VBox>
 </VBox>

@@ -79,10 +79,14 @@ gestion-vehiculos/
 │   └── crear-exe.bat                        # genera el .exe portable para el cliente
 └── src/main/
     ├── java/com/taller/vehiculos/
-    │   ├── App.java                         # Application JavaFX: arma las 2 vistas en pestañas
+    │   ├── App.java                         # Application JavaFX: barra lateral + navegación entre vistas
     │   ├── Launcher.java                    # punto de entrada del JAR/ejecutable
+    │   ├── excepciones/                     # EXCEPCIONES DEL DOMINIO
+    │   │   ├── ValidacionException.java     # datos inválidos (con lista de errores)
+    │   │   ├── PersistenciaException.java   # fallos de base de datos
+    │   │   └── ExportacionException.java    # fallos al exportar/imprimir
     │   ├── controller/                      # CAPA CONTROLADOR (MVC)
-    │   │   ├── AppContext.java              # comunicación entre las dos vistas
+    │   │   ├── AppContext.java              # comunicación y navegación entre las dos vistas
     │   │   ├── FormController.java          # Vista 1: formulario + campos por tipo
     │   │   └── ListaController.java         # Vista 2: tabla, buscador, exportaciones
     │   ├── model/                           # CAPA MODELO (MVC)
@@ -90,17 +94,37 @@ gestion-vehiculos/
     │   │   ├── DetalleVehiculo.java
     │   │   ├── Trabajo.java
     │   │   └── dao/
+    │   │       ├── IVehiculoDAO.java        # interfaz del DAO
     │   │       ├── Database.java            # conexión y esquema SQLite (se crea sola)
-    │   │       └── VehiculoDAO.java         # guardar / listar / eliminar (transaccional)
+    │   │       └── VehiculoDAO.java         # implementación: guardar / listar / eliminar
     │   └── service/
-    │       ├── QrService.java               # genera el QR (ZXing)
-    │       └── ExportService.java           # PDF (PDFBox), QR PNG, CSV, impresión
+    │       ├── IValidadorVehiculo.java      # interfaz de validación
+    │       ├── ValidadorVehiculo.java       # reglas: teléfono, año, kilometraje, placa, VIN, costos
+    │       ├── IExportador.java             # interfaz de exportación
+    │       ├── ExportService.java           # PDF (PDFBox), QR PNG, CSV, impresión
+    │       └── QrService.java               # genera el QR (ZXing)
     └── resources/com/taller/vehiculos/
         ├── view/
         │   ├── form_view.fxml               # Vista 1 (FXML)
         │   └── lista_view.fxml              # Vista 2 (FXML)
-        └── styles.css
+        └── styles.css                       # tema visual (tarjetas, sidebar, tablas)
 ```
+
+## Validaciones implementadas
+
+Toda la validación está centralizada en `ValidadorVehiculo` (implementación de `IValidadorVehiculo`)
+y usa la excepción `ValidacionException`, que acumula y muestra **todos** los errores de una vez:
+
+- Tipo y marca obligatorios; fecha de ingreso obligatoria y no futura.
+- **Teléfono:** solo números y los símbolos `+ ( ) -` (rechaza letras). Ejemplo: `555 123 4567` ✅, `555-abc` ❌.
+- Año: número entero entre 1900 y el año siguiente al actual.
+- Kilometraje: entero positivo.
+- Placa: solo letras, números y guiones (3–12 caracteres).
+- VIN: solo letras y números (6–25 caracteres).
+- Costo de trabajo: número positivo (acepta coma o punto decimal).
+- Detalles adicionales: nombre obligatorio, longitudes máximas.
+- Los fallos de base de datos lanzan `PersistenciaException` y los de exportación/impreción
+  `ExportacionException`; todos se informan con diálogos claros.
 
 ## Personalización rápida
 

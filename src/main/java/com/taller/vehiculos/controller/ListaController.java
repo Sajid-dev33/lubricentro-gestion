@@ -1,9 +1,13 @@
 package com.taller.vehiculos.controller;
 
+import com.taller.vehiculos.excepciones.ExportacionException;
+import com.taller.vehiculos.excepciones.PersistenciaException;
 import com.taller.vehiculos.model.Vehiculo;
 import com.taller.vehiculos.model.dao.Database;
+import com.taller.vehiculos.model.dao.IVehiculoDAO;
 import com.taller.vehiculos.model.dao.VehiculoDAO;
 import com.taller.vehiculos.service.ExportService;
+import com.taller.vehiculos.service.IExportador;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -22,7 +26,9 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
+import java.io.File;
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Vista 2: consulta de todo lo guardado en la base de datos, con búsquedas,
@@ -30,7 +36,8 @@ import java.util.ArrayList;
  */
 public class ListaController {
 
-    private final VehiculoDAO dao = new VehiculoDAO();
+    private final IVehiculoDAO dao = new VehiculoDAO();
+    private final IExportador exportador = new ExportService();
     private final ObservableList<Vehiculo> datos = FXCollections.observableArrayList();
     private FilteredList<Vehiculo> filtrados;
 
@@ -80,8 +87,8 @@ public class ListaController {
     public void recargar() {
         try {
             datos.setAll(dao.listar());
-        } catch (Exception e) {
-            alerta("Error al cargar los datos", e.getMessage() == null ? e.toString() : e.getMessage());
+        } catch (PersistenciaException e) {
+            error("Error de base de datos", e.getMessage());
         }
     }
 
@@ -95,7 +102,7 @@ public class ListaController {
         dialogo.setTitle("Detalles del vehículo");
         dialogo.setHeaderText(n(v.getMarca()) + " " + n(v.getModelo()) + "  (" + n(v.getTipo()) + ")");
 
-        VBox contenido = ExportService.tarjetaVisual(v);
+        VBox contenido = exportador.tarjetaVisual(v);
         ScrollPane scroll = new ScrollPane(contenido);
         scroll.setFitToWidth(true);
         scroll.setPrefSize(660, 520);
@@ -106,12 +113,24 @@ public class ListaController {
         ButtonType btnImprimir = new ButtonType("Imprimir", ButtonBar.ButtonData.LEFT);
         dialogo.getDialogPane().getButtonTypes().setAll(btnPdf, btnQr, btnImprimir, ButtonType.CLOSE);
         dialogo.setResultConverter(bt -> {
-            if (bt == btnPdf) {
-                ExportService.exportarTarjetaPdfConAviso(v, dialogo.getDialogPane().getScene().getWindow());
-            } else if (bt == btnQr) {
-                ExportService.exportarQrPngConAviso(v, dialogo.getDialogPane().getScene().getWindow());
-            } else if (bt == btnImprimir) {
-                ExportService.imprimirTarjetaConAviso(v, dialogo.getDialogPane().getScene().getWindow());
+            Window ventana = dialogo.getDialogPane().getScene().getWindow();
+            try {
+                if (bt == btnPdf) {
+                    File f = exportador.exportarTarjetaPdf(v, ventana);
+                    if (f != null) {
+                        info("Tarjeta PDF generada", "El PDF con el código QR se guardó en:\n" + f.getAbsolutePath());
+                    }
+                } else if (bt == btnQr) {
+                    File f = exportador.exportarQrPng(v, ventana);
+                    if (f != null) {
+                        info("Código QR generado", "El QR se guardó en:\n" + f.getAbsolutePath());
+                    }
+                } else if (bt == btnImprimir) {
+                    exportador.imprimirTarjeta(v, ventana);
+                    info("Impresión enviada", "La tarjeta se envió a la impresora correctamente.");
+                }
+            } catch (ExportacionException e) {
+                error("Error al exportar o imprimir", e.getMessage());
             }
             return null;
         });
@@ -144,8 +163,8 @@ public class ListaController {
                 try {
                     dao.eliminar(v.getId());
                     recargar();
-                } catch (Exception e) {
-                    alerta("Error al eliminar", e.getMessage() == null ? e.toString() : e.getMessage());
+                } catch (PersistenciaException e) {
+                    error("Error de base de datos", e.getMessage());
                 }
             }
         });
@@ -157,7 +176,14 @@ public class ListaController {
         if (v == null) {
             return;
         }
-        ExportService.exportarTarjetaPdfConAviso(v, tabla.getScene().getWindow());
+        try {
+            File f = exportador.exportarTarjetaPdf(v, ventana());
+            if (f != null) {
+                info("Tarjeta PDF generada", "El PDF con el código QR se guardó en:\n" + f.getAbsolutePath());
+            }
+        } catch (ExportacionException e) {
+            error("Error al exportar", e.getMessage());
+        }
     }
 
     @FXML
@@ -166,23 +192,52 @@ public class ListaController {
         if (v == null) {
             return;
         }
-        ExportService.exportarQrPngConAviso(v, tabla.getScene().getWindow());
+        try {
+            File f = exportador.exportarQrPng(v, ventana());
+            if (f != null) {
+                info("Código QR generado",
+                        "El QR se guardó en:\n" + f.getAbsolutePath()
+                                + "\n\nSe puede imprimir y pegar en el vehículo: al escanearlo con el celular se ven los datos.");
+            }
+        } catch (ExportacionException e) {
+            error("Error al exportar", e.getMessage());
+        }
     }
 
     @FXML
     private void exportarReporte() {
-        ExportService.exportarReportePdfConAviso(new ArrayList<>(filtrados), tabla.getScene().getWindow());
+        try {
+            List<Vehiculo> lista = new ArrayList<>(filtrados);
+            File f = exportador.exportarReportePdf(lista, ventana());
+            if (f != null) {
+                info("Reporte PDF generado", "El reporte se guardó en:\n" + f.getAbsolutePath());
+            }
+        } catch (ExportacionException e) {
+            error("Error al exportar", e.getMessage());
+        }
     }
 
     @FXML
     private void exportarCsv() {
-        ExportService.exportarCsvConAviso(new ArrayList<>(filtrados), tabla.getScene().getWindow());
+        try {
+            List<Vehiculo> lista = new ArrayList<>(filtrados);
+            File f = exportador.exportarCsv(lista, ventana());
+            if (f != null) {
+                info("Archivo CSV generado", "El CSV se guardó en:\n" + f.getAbsolutePath());
+            }
+        } catch (ExportacionException e) {
+            error("Error al exportar", e.getMessage());
+        }
+    }
+
+    private Window ventana() {
+        return tabla.getScene() == null ? null : tabla.getScene().getWindow();
     }
 
     private Vehiculo seleccion(String mensajeSiNoHay) {
         Vehiculo v = tabla.getSelectionModel().getSelectedItem();
         if (v == null) {
-            alerta("Sin selección", mensajeSiNoHay);
+            aviso("Sin selección", mensajeSiNoHay);
         }
         return v;
     }
@@ -195,8 +250,21 @@ public class ListaController {
         return s == null ? "" : s;
     }
 
-    private void alerta(String titulo, String mensaje) {
+    private void aviso(String titulo, String mensaje) {
         Alert a = new Alert(Alert.AlertType.WARNING, mensaje, ButtonType.OK);
+        a.setHeaderText(titulo);
+        a.showAndWait();
+    }
+
+    private void info(String titulo, String mensaje) {
+        Alert a = new Alert(Alert.AlertType.INFORMATION, mensaje, ButtonType.OK);
+        a.setHeaderText(titulo);
+        a.showAndWait();
+    }
+
+    private void error(String titulo, String mensaje) {
+        Alert a = new Alert(Alert.AlertType.ERROR,
+                mensaje == null || mensaje.isBlank() ? "Error inesperado." : mensaje, ButtonType.OK);
         a.setHeaderText(titulo);
         a.showAndWait();
     }

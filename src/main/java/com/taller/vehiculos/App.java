@@ -3,17 +3,30 @@ package com.taller.vehiculos;
 import com.taller.vehiculos.controller.AppContext;
 import com.taller.vehiculos.controller.FormController;
 import com.taller.vehiculos.controller.ListaController;
+import com.taller.vehiculos.excepciones.PersistenciaException;
 import com.taller.vehiculos.model.dao.Database;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Label;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 public class App extends Application {
+
+    private Parent formView;
+    private Parent listaView;
+    private Button btnNavForm;
+    private Button btnNavLista;
 
     @Override
     public void start(Stage stage) {
@@ -21,38 +34,92 @@ public class App extends Application {
             Database.init();
 
             FXMLLoader formLoader = new FXMLLoader(getClass().getResource("/com/taller/vehiculos/view/form_view.fxml"));
-            Parent formView = formLoader.load();
+            formView = formLoader.load();
             FormController formController = formLoader.getController();
 
             FXMLLoader listaLoader = new FXMLLoader(getClass().getResource("/com/taller/vehiculos/view/lista_view.fxml"));
-            Parent listaView = listaLoader.load();
+            listaView = listaLoader.load();
             ListaController listaController = listaLoader.getController();
 
             AppContext.set(formController, listaController);
             listaController.recargar();
 
-            Tab tabForm = new Tab("Registrar vehículo", formView);
-            Tab tabLista = new Tab("Vehículos guardados", listaView);
-            tabForm.setClosable(false);
-            tabLista.setClosable(false);
+            BorderPane root = new BorderPane();
+            root.setLeft(construirSidebar());
+            root.setCenter(construirCentro());
 
-            TabPane root = new TabPane(tabForm, tabLista);
-            AppContext.setNavegacion(() -> root.getSelectionModel().select(tabForm));
+            btnNavForm.setOnAction(e -> cambiarVista(true));
+            btnNavLista.setOnAction(e -> cambiarVista(false));
+            AppContext.setNavegacion(
+                    () -> cambiarVista(true),
+                    () -> cambiarVista(false));
+            cambiarVista(true);
 
-            Scene scene = new Scene(root, 1100, 720);
+            Scene scene = new Scene(root, 1150, 760);
             scene.getStylesheets().add(getClass().getResource("/com/taller/vehiculos/styles.css").toExternalForm());
 
             stage.setTitle("Gestión de Vehículos");
-            stage.setMinWidth(950);
-            stage.setMinHeight(620);
+            stage.setMinWidth(1000);
+            stage.setMinHeight(640);
             stage.setScene(scene);
             stage.show();
+        } catch (PersistenciaException e) {
+            errorFatal("Problema con la base de datos", e.getMessage());
         } catch (Exception e) {
-            e.printStackTrace();
-            Alert alerta = new Alert(Alert.AlertType.ERROR,
-                    "No se pudo iniciar la aplicación.\n\nDetalle: " + e.getMessage(), javafx.scene.control.ButtonType.OK);
-            alerta.setHeaderText("Error al iniciar");
-            alerta.showAndWait();
+            errorFatal("Error al iniciar la aplicación", e.getMessage() == null ? e.toString() : e.getMessage());
         }
+    }
+
+    private VBox construirSidebar() {
+        Label marca = new Label("Gestión de\nVehículos");
+        marca.getStyleClass().add("marca");
+
+        Label subtitulo = new Label("Registro y control de trabajos");
+        subtitulo.getStyleClass().add("marca-sub");
+        subtitulo.setWrapText(true);
+
+        btnNavForm = new Button("Registrar vehículo");
+        btnNavForm.getStyleClass().add("nav-boton");
+        btnNavForm.setMaxWidth(Double.MAX_VALUE);
+        btnNavForm.setAlignment(Pos.CENTER_LEFT);
+
+        btnNavLista = new Button("Vehículos guardados");
+        btnNavLista.getStyleClass().add("nav-boton");
+        btnNavLista.setMaxWidth(Double.MAX_VALUE);
+        btnNavLista.setAlignment(Pos.CENTER_LEFT);
+
+        Region espaciador = new Region();
+        VBox.setVgrow(espaciador, Priority.ALWAYS);
+
+        Label pie = new Label("v1.1\nLos datos se guardan en este equipo.");
+        pie.getStyleClass().add("marca-sub");
+        pie.setWrapText(true);
+
+        VBox sidebar = new VBox(10, marca, subtitulo, btnNavForm, btnNavLista, espaciador, pie);
+        sidebar.getStyleClass().add("sidebar");
+        return sidebar;
+    }
+
+    private StackPane construirCentro() {
+        listaView.setVisible(false);
+        listaView.setManaged(false);
+        return new StackPane(formView, listaView);
+    }
+
+    private void cambiarVista(boolean mostrarFormulario) {
+        formView.setVisible(mostrarFormulario);
+        formView.setManaged(mostrarFormulario);
+        listaView.setVisible(!mostrarFormulario);
+        listaView.setManaged(!mostrarFormulario);
+        btnNavForm.getStyleClass().remove("activo");
+        btnNavLista.getStyleClass().remove("activo");
+        (mostrarFormulario ? btnNavForm : btnNavLista).getStyleClass().add("activo");
+    }
+
+    private void errorFatal(String titulo, String mensaje) {
+        Alert alerta = new Alert(Alert.AlertType.ERROR,
+                mensaje + "\n\nSi el problema continúa, avisa a quien instaló el programa.", ButtonType.OK);
+        alerta.setHeaderText(titulo);
+        alerta.showAndWait();
     }
 }

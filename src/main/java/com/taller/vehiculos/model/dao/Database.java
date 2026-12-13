@@ -1,5 +1,7 @@
 package com.taller.vehiculos.model.dao;
 
+import com.taller.vehiculos.excepciones.PersistenciaException;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -44,7 +46,7 @@ public final class Database {
             }
             return connection;
         } catch (Exception e) {
-            throw new RuntimeException("No se pudo abrir la base de datos: " + e.getMessage(), e);
+            throw new PersistenciaException("No se pudo abrir la base de datos: " + e.getMessage(), e);
         }
     }
 
@@ -83,7 +85,7 @@ public final class Database {
                 st.execute(sql);
             }
         } catch (Exception e) {
-            throw new RuntimeException("No se pudo preparar la base de datos: " + e.getMessage(), e);
+            throw new PersistenciaException("No se pudo preparar la base de datos: " + e.getMessage(), e);
         }
     }
 }

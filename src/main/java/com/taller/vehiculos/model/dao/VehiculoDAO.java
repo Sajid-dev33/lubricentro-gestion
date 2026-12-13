@@ -1,5 +1,6 @@
 package com.taller.vehiculos.model.dao;
 
+import com.taller.vehiculos.excepciones.PersistenciaException;
 import com.taller.vehiculos.model.DetalleVehiculo;
 import com.taller.vehiculos.model.Trabajo;
 import com.taller.vehiculos.model.Vehiculo;
@@ -13,7 +14,7 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
-public class VehiculoDAO {
+public class VehiculoDAO implements IVehiculoDAO {
 
     public void guardar(Vehiculo v) {
         Connection con = Database.get();
@@ -76,7 +77,7 @@ public class VehiculoDAO {
             } catch (SQLException ignore) {
                 // se ignora: ya se va a informar el error principal
             }
-            throw new RuntimeException("Error al guardar el vehículo: " + e.getMessage(), e);
+            throw new PersistenciaException("Error al guardar el vehículo: " + e.getMessage(), e);
         } finally {
             try {
                 con.setAutoCommit(true);
@@ -113,7 +114,7 @@ public class VehiculoDAO {
             }
             return lista;
         } catch (SQLException e) {
-            throw new RuntimeException("Error al leer los vehículos: " + e.getMessage(), e);
+            throw new PersistenciaException("Error al leer los vehículos: " + e.getMessage(), e);
         }
     }
 
@@ -122,7 +123,7 @@ public class VehiculoDAO {
             ps.setInt(1, id);
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Error al eliminar el vehículo: " + e.getMessage(), e);
+            throw new PersistenciaException("Error al eliminar el vehículo: " + e.getMessage(), e);
         }
     }
 
@@ -131,7 +132,7 @@ public class VehiculoDAO {
             ps.setInt(1, id);
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Error al eliminar el trabajo: " + e.getMessage(), e);
+            throw new PersistenciaException("Error al eliminar el trabajo: " + e.getMessage(), e);
         }
     }
 

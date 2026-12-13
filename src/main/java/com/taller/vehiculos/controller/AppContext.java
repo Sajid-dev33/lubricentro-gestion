@@ -5,6 +5,7 @@ public final class AppContext {
     private static FormController form;
     private static ListaController lista;
     private static Runnable navegacionFormulario;
+    private static Runnable navegacionListado;
 
     private AppContext() {
     }
@@ -22,13 +23,20 @@ public final class AppContext {
         return lista;
     }
 
-    public static void setNavegacion(Runnable navegacion) {
-        navegacionFormulario = navegacion;
+    public static void setNavegacion(Runnable alFormulario, Runnable alListado) {
+        navegacionFormulario = alFormulario;
+        navegacionListado = alListado;
     }
 
     public static void irAlFormulario() {
         if (navegacionFormulario != null) {
             navegacionFormulario.run();
+        }
+    }
+
+    public static void irAlListado() {
+        if (navegacionListado != null) {
+            navegacionListado.run();
         }
     }
 }

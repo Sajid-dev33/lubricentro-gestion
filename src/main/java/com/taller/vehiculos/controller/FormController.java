@@ -1,9 +1,14 @@
 package com.taller.vehiculos.controller;
 
+import com.taller.vehiculos.excepciones.PersistenciaException;
+import com.taller.vehiculos.excepciones.ValidacionException;
 import com.taller.vehiculos.model.DetalleVehiculo;
 import com.taller.vehiculos.model.Trabajo;
 import com.taller.vehiculos.model.Vehiculo;
+import com.taller.vehiculos.model.dao.IVehiculoDAO;
 import com.taller.vehiculos.model.dao.VehiculoDAO;
+import com.taller.vehiculos.service.IValidadorVehiculo;
+import com.taller.vehiculos.service.ValidadorVehiculo;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -29,7 +34,8 @@ import java.util.Map;
 
 /**
  * Vista 1: formulario para registrar/editar un vehículo, sus detalles adicionales
- * y los trabajos realizados.
+ * y los trabajos realizados. Toda regla de negocio vive en IValidadorVehiculo y
+ * todo acceso a datos en IVehiculoDAO.
  */
 public class FormController {
 
@@ -43,7 +49,8 @@ public class FormController {
         CAMPOS_POR_TIPO.put("Otro", List.of());
     }
 
-    private final VehiculoDAO dao = new VehiculoDAO();
+    private final IVehiculoDAO dao = new VehiculoDAO();
+    private final IValidadorVehiculo validador = new ValidadorVehiculo();
     private final ObservableList<DetalleVehiculo> detalles = FXCollections.observableArrayList();
     private final ObservableList<Trabajo> trabajos = FXCollections.observableArrayList();
     private final Map<String, TextField> camposEspecificos = new LinkedHashMap<>();
@@ -106,38 +113,22 @@ public class FormController {
 
     @FXML
     private void guardar() {
-        StringBuilder errores = new StringBuilder();
-        String tipo = cmbTipo.getValue();
-        String marca = texto(txtMarca);
-        if (tipo == null || tipo.isBlank()) {
-            errores.append("• Seleccione el tipo de vehículo.\n");
-        }
-        if (marca.isEmpty()) {
-            errores.append("• La marca es obligatoria.\n");
-        }
-        Integer anio = entero(txtAnio, "año", errores);
-        Integer kilometraje = entero(txtKilometraje, "kilometraje", errores);
-        if (dpFecha.getValue() == null) {
-            errores.append("• La fecha de ingreso es obligatoria.\n");
-        }
-        if (!errores.isEmpty()) {
-            error("Datos incompletos", errores.toString());
-            return;
-        }
-
+        Vehiculo v = new Vehiculo();
+        v.setId(vehiculoId);
         try {
-            Vehiculo v = new Vehiculo();
-            v.setId(vehiculoId);
-            v.setTipo(tipo.trim());
-            v.setMarca(marca);
+            v.setTipo(cmbTipo.getValue() == null ? "" : cmbTipo.getValue().trim());
+            v.setMarca(texto(txtMarca));
             v.setModelo(texto(txtModelo));
-            v.setAnio(anio);
+            v.setAnio(validador.parseEnteroOpcional(texto(txtAnio), "año"));
             v.setPlaca(texto(txtPlaca));
             v.setVin(texto(txtVin));
             v.setColor(texto(txtColor));
-            v.setKilometraje(kilometraje);
+            v.setKilometraje(validador.parseEnteroOpcional(texto(txtKilometraje), "kilometraje"));
             v.setClienteNombre(texto(txtCliente));
             v.setClienteTelefono(texto(txtTelefono));
+            if (dpFecha.getValue() == null) {
+                throw new ValidacionException("• La fecha de ingreso es obligatoria.");
+            }
             v.setFechaIngreso(dpFecha.getValue().toString());
             v.setObservaciones(texto(txtObservaciones));
 
@@ -150,15 +141,21 @@ public class FormController {
             v.getDetalles().addAll(detalles);
             v.getTrabajos().addAll(trabajos);
 
+            validador.validarVehiculo(v);
             dao.guardar(v);
             AppContext.getLista().recargar();
             boolean eraEdicion = vehiculoId > 0;
+            limpiar();
+            AppContext.irAlListado();
             info("Vehículo guardado", eraEdicion
                     ? "Los cambios se guardaron correctamente."
-                    : "El vehículo se registró correctamente.");
-            limpiar();
+                    : "El vehículo se registró correctamente. Ya aparece en la lista de vehículos guardados.");
+        } catch (ValidacionException e) {
+            error("No se pudo guardar el vehículo", e.getMessage());
+        } catch (PersistenciaException e) {
+            error("Error de base de datos", e.getMessage());
         } catch (Exception e) {
-            error("Error al guardar", e.getMessage() == null ? e.toString() : e.getMessage());
+            error("Error inesperado", e.getMessage() == null ? e.toString() : e.getMessage());
         }
     }
 
@@ -190,15 +187,16 @@ public class FormController {
 
     @FXML
     private void agregarDetalle() {
-        String clave = texto(txtClave);
-        String valor = texto(txtValor);
-        if (clave.isEmpty()) {
-            error("Dato faltante", "Escriba el nombre del detalle (por ejemplo: Llantas).");
-            return;
+        try {
+            String clave = texto(txtClave);
+            String valor = texto(txtValor);
+            validador.validarDetalle(clave, valor);
+            detalles.add(new DetalleVehiculo(0, clave, valor));
+            txtClave.clear();
+            txtValor.clear();
+        } catch (ValidacionException e) {
+            error("Detalle no agregado", e.getMessage());
         }
-        detalles.add(new DetalleVehiculo(0, clave, valor));
-        txtClave.clear();
-        txtValor.clear();
     }
 
     @FXML
@@ -213,26 +211,20 @@ public class FormController {
 
     @FXML
     private void agregarTrabajo() {
-        String descripcion = texto(txtDescripcionTrabajo);
-        if (descripcion.isEmpty()) {
-            error("Dato faltante", "Escriba la descripción del trabajo realizado.");
-            return;
-        }
-        double costo = 0;
-        String costoTexto = texto(txtCostoTrabajo);
-        if (!costoTexto.isEmpty()) {
-            try {
-                costo = Double.parseDouble(costoTexto.replace(",", "."));
-            } catch (NumberFormatException e) {
-                error("Dato inválido", "El costo debe ser un número, por ejemplo 150 o 150.50.");
-                return;
+        try {
+            String descripcion = texto(txtDescripcionTrabajo);
+            if (descripcion.isEmpty()) {
+                throw new ValidacionException("Escriba la descripción del trabajo realizado.");
             }
+            double costo = validador.parseCostoOpcional(texto(txtCostoTrabajo));
+            LocalDate fecha = dpFechaTrabajo.getValue() == null ? LocalDate.now() : dpFechaTrabajo.getValue();
+            trabajos.add(new Trabajo(0, fecha.toString(), descripcion, costo));
+            txtDescripcionTrabajo.clear();
+            txtCostoTrabajo.clear();
+            dpFechaTrabajo.setValue(LocalDate.now());
+        } catch (ValidacionException e) {
+            error("Trabajo no agregado", e.getMessage());
         }
-        LocalDate fecha = dpFechaTrabajo.getValue();
-        trabajos.add(new Trabajo(0, fecha == null ? LocalDate.now().toString() : fecha.toString(), descripcion, costo));
-        txtDescripcionTrabajo.clear();
-        txtCostoTrabajo.clear();
-        dpFechaTrabajo.setValue(LocalDate.now());
     }
 
     @FXML
@@ -245,8 +237,8 @@ public class FormController {
         if (vehiculoId > 0 && seleccionado.getId() > 0) {
             try {
                 dao.eliminarTrabajo(seleccionado.getId());
-            } catch (Exception e) {
-                error("Error al eliminar", e.getMessage() == null ? e.toString() : e.getMessage());
+            } catch (PersistenciaException e) {
+                error("Error de base de datos", e.getMessage());
                 return;
             }
         }
@@ -327,19 +319,6 @@ public class FormController {
         return campo.getText() == null ? "" : campo.getText().trim();
     }
 
-    private Integer entero(TextField campo, String nombre, StringBuilder errores) {
-        String t = texto(campo);
-        if (t.isEmpty()) {
-            return null;
-        }
-        try {
-            return Integer.parseInt(t);
-        } catch (NumberFormatException e) {
-            errores.append("• El ").append(nombre).append(" debe ser un número entero.\n");
-            return null;
-        }
-    }
-
     private LocalDate parsearFecha(String s) {
         try {
             return LocalDate.parse(s);
@@ -353,7 +332,8 @@ public class FormController {
     }
 
     private void error(String titulo, String mensaje) {
-        Alert a = new Alert(Alert.AlertType.ERROR, mensaje == null || mensaje.isBlank() ? "Error inesperado." : mensaje, ButtonType.OK);
+        Alert a = new Alert(Alert.AlertType.ERROR,
+                mensaje == null || mensaje.isBlank() ? "Error inesperado." : mensaje, ButtonType.OK);
         a.setHeaderText(titulo);
         a.showAndWait();
     }
