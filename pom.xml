@@ -6,7 +6,7 @@
 
     <groupId>com.taller</groupId>
     <artifactId>gestion-vehiculos</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <packaging>jar</packaging>
     <name>Gestión de Vehículos</name>
     <description>Programa de escritorio para registrar y consultar los datos y trabajos de vehículos, con exportación a PDF/QR/CSV.</description>
