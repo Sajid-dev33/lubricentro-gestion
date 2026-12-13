@@ -28,8 +28,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Exportación de la información: tarjeta PDF con QR, QR en PNG, reporte PDF,
- * CSV e impresión directa. Lanza ExportacionException cuando algo falla.
+ * Exportación de la información: tarjeta PDF tipo boleta con QR, QR en PNG
+ * (texto privado) o QR hacia la página web local, reporte PDF, CSV e impresión.
  */
 public class ExportService implements IExportador {
 
@@ -87,48 +87,53 @@ public class ExportService implements IExportador {
             return null;
         }
         try (PDDocument doc = new PDDocument()) {
-            PdfSalida out = new PdfSalida(doc, 785, 13);
-            out.linea(true, 15, "TARJETA / BOLETA DEL VEHICULO");
-            byte[] qr = QrService.generarPng(QrService.contenidoUrl(v), 320);
+            PdfSalida out = new PdfSalida(doc, 760, 14);
+
+            out.linea(true, 15, "TARJETA DEL VEHÍCULO");
+            out.linea(false, 9, "ID " + v.getId() + "  |  Ingreso " + n(v.getFechaIngreso())
+                    + "  |  " + n(v.getTipo()));
+            out.lineaSeparadora();
+
+            byte[] qr = QrService.generarPng(QrService.contenido(v), 320);
             PDImageXObject imagen = PDImageXObject.createFromByteArray(doc, qr, "qr.png");
-            out.imagen(imagen, 495, 700, 90, 90);
-            out.y = 760;
-            out.dato("ID", String.valueOf(v.getId()));
-            out.dato("Tipo", v.getTipo());
-            out.dato("Marca", v.getMarca());
-            out.dato("Modelo", v.getModelo());
-            out.dato("Año", v.getAnio() == null ? "" : String.valueOf(v.getAnio()));
-            out.dato("Placa", v.getPlaca());
-            out.dato("N° de serie (VIN)", v.getVin());
-            out.dato("Color", v.getColor());
-            out.dato("Kilometraje", v.getKilometraje() == null ? "" : String.valueOf(v.getKilometraje()));
-            out.dato("Cliente", v.getClienteNombre());
-            out.dato("Teléfono", v.getClienteTelefono());
-            out.dato("Fecha de ingreso", v.getFechaIngreso());
-            out.espaciar();
+            out.imagen(imagen, 472, 622, 96, 96);
+            out.rectangulo(472, 622, 96, 96);
+            out.textoEn(472, 610, 7, "Escanea para ver la información");
+
+            out.dato("ID", String.valueOf(v.getId()), 58);
+            out.dato("Tipo", v.getTipo(), 58);
+            out.dato("Marca", v.getMarca(), 58);
+            out.dato("Modelo", v.getModelo(), 58);
+            out.dato("Año", v.getAnio() == null ? "" : String.valueOf(v.getAnio()), 58);
+            out.dato("Placa", v.getPlaca(), 58);
+            out.dato("N° de serie (VIN)", v.getVin(), 58);
+            out.dato("Color", v.getColor(), 58);
+            out.dato("Kilometraje", v.getKilometraje() == null ? "" : String.valueOf(v.getKilometraje()), 58);
+            out.dato("Cliente", v.getClienteNombre(), 58);
+            out.dato("Teléfono", v.getClienteTelefono(), 58);
+            out.dato("Fecha de ingreso", v.getFechaIngreso(), 58);
+
             if (!v.getDetalles().isEmpty()) {
-                out.titulo("Detalles adicionales");
+                out.seccion("DETALLES ADICIONALES");
                 for (DetalleVehiculo d : v.getDetalles()) {
-                    out.dato(d.getClave(), d.getValor());
+                    out.dato(d.getClave(), d.getValor(), 62);
                 }
-                out.espaciar();
             }
             if (!v.getTrabajos().isEmpty()) {
-                out.titulo("Trabajos realizados");
+                out.seccion("TRABAJOS REALIZADOS");
                 for (Trabajo t : v.getTrabajos()) {
                     out.asegurarEspacio();
-                    out.linea(false, 10, t.getFecha() + "  |  " + t.getDescripcion()
+                    out.linea(false, 9, t.getFecha() + "  |  " + t.getDescripcion()
                             + "  |  $" + String.format("%.2f", t.getCosto()));
                 }
                 out.asegurarEspacio();
-                out.linea(true, 12, "TOTAL: $" + String.format("%.2f", v.getTotalTrabajos()));
-                out.espaciar();
+                out.linea(true, 11, "TOTAL: $" + String.format("%.2f", v.getTotalTrabajos()));
             }
             if (v.getObservaciones() != null && !v.getObservaciones().isBlank()) {
-                out.titulo("Observaciones");
+                out.seccion("OBSERVACIONES");
                 for (String parte : partir(v.getObservaciones().trim(), 90)) {
                     out.asegurarEspacio();
-                    out.linea(false, 10, parte);
+                    out.linea(false, 9, parte);
                 }
             }
             out.asegurarEspacio();
@@ -161,11 +166,11 @@ public class ExportService implements IExportador {
                 out.asegurarEspacio();
                 out.linea(true, 12, "ID " + v.getId() + "  |  " + n(v.getMarca()) + " " + n(v.getModelo())
                         + " (" + n(v.getTipo()) + ")");
-                out.dato("Placa", v.getPlaca());
-                out.dato("Cliente", v.getClienteNombre());
-                out.dato("Fecha de ingreso", v.getFechaIngreso());
+                out.dato("Placa", v.getPlaca(), 85);
+                out.dato("Cliente", v.getClienteNombre(), 85);
+                out.dato("Fecha de ingreso", v.getFechaIngreso(), 85);
                 out.dato("Trabajos", v.getTrabajos().size() + " trabajo(s) — Total: $"
-                        + String.format("%.2f", v.getTotalTrabajos()));
+                        + String.format("%.2f", v.getTotalTrabajos()), 85);
                 out.espaciar();
             }
             out.cerrar();
@@ -185,7 +190,28 @@ public class ExportService implements IExportador {
             return null;
         }
         try {
-            byte[] png = QrService.generarPng(QrService.contenidoUrl(v), 600);
+            byte[] png = QrService.generarPng(QrService.contenido(v), 600);
+            Files.write(destino.toPath(), png);
+            return destino;
+        } catch (Exception e) {
+            throw new ExportacionException("No se pudo generar el código QR: " + mensaje(e), e);
+        }
+    }
+
+    @Override
+    public File exportarQrPaginaWeb(Vehiculo v, Window owner) {
+        String url;
+        try {
+            url = ServidorFicha.url(v);
+        } catch (Exception e) {
+            throw new ExportacionException("No se pudo iniciar la página local: " + mensaje(e), e);
+        }
+        File destino = elegirArchivo(owner, "qr_web_" + nombreArchivo(v) + ".png");
+        if (destino == null) {
+            return null;
+        }
+        try {
+            byte[] png = QrService.generarPng(url, 600);
             Files.write(destino.toPath(), png);
             return destino;
         } catch (Exception e) {
@@ -337,9 +363,13 @@ public class ExportService implements IExportador {
     }
 
     /**
-     * Escritor de PDF con salto de página automático.
+     * Escritor de PDF con salto de página automático y geometría controlada.
      */
     private static final class PdfSalida {
+
+        private static final float X_ETIQUETA = 40;
+        private static final float X_VALOR = 150;
+        private static final float X_FIN = 572;
 
         private final PDDocument doc;
         private final float yInicial;
@@ -362,7 +392,7 @@ public class ExportService implements IExportador {
         }
 
         private void asegurarEspacio() throws IOException {
-            if (y < 60) {
+            if (y < 70) {
                 cs.close();
                 nuevaPagina();
             }
@@ -372,36 +402,58 @@ public class ExportService implements IExportador {
             cs.close();
         }
 
+        private void textoEn(float x, float yTexto, float tamano, String texto) throws IOException {
+            cs.beginText();
+            cs.setFont(PDType1Font.HELVETICA, tamano);
+            cs.newLineAtOffset(x, yTexto);
+            cs.showText(texto == null ? "" : texto);
+            cs.endText();
+        }
+
         private void linea(boolean negrita, float tamano, String texto) throws IOException {
             cs.beginText();
             cs.setFont(negrita ? PDType1Font.HELVETICA_BOLD : PDType1Font.HELVETICA, tamano);
-            cs.newLineAtOffset(50, y);
-            cs.showText(truncar(texto == null ? "" : texto, 90));
+            cs.newLineAtOffset(X_ETIQUETA, y);
+            cs.showText(truncar(texto == null ? "" : texto, 95));
             cs.endText();
             y -= paso;
         }
 
-        private void dato(String etiqueta, String valor) throws IOException {
+        private void dato(String etiqueta, String valor, int maxCaracteresValor) throws IOException {
             cs.beginText();
             cs.setFont(PDType1Font.HELVETICA_BOLD, 9);
-            cs.newLineAtOffset(50, y);
-            cs.showText(truncar((etiqueta == null ? "" : etiqueta) + ":", 25));
+            cs.newLineAtOffset(X_ETIQUETA, y);
+            cs.showText(truncar((etiqueta == null ? "" : etiqueta) + ":", 22));
             cs.endText();
             cs.beginText();
             cs.setFont(PDType1Font.HELVETICA, 9);
-            cs.newLineAtOffset(150, y);
-            cs.showText(truncar(valor == null ? "" : valor, 85));
+            cs.newLineAtOffset(X_VALOR, y);
+            cs.showText(truncar(valor == null ? "" : valor, maxCaracteresValor));
             cs.endText();
             y -= paso - 1;
         }
 
-        private void titulo(String texto) throws IOException {
+        private void seccion(String texto) throws IOException {
             y -= 6;
-            linea(true, 13, texto);
+            linea(true, 11, texto);
         }
 
         private void espaciar() {
-            y -= 10;
+            y -= 8;
+        }
+
+        private void lineaSeparadora() throws IOException {
+            cs.setLineWidth(0.8f);
+            cs.moveTo(X_ETIQUETA, y);
+            cs.lineTo(X_FIN, y);
+            cs.stroke();
+            y -= 14;
+        }
+
+        private void rectangulo(float x, float yRec, float ancho, float alto) throws IOException {
+            cs.setLineWidth(0.8f);
+            cs.addRect(x, yRec, ancho, alto);
+            cs.stroke();
         }
 
         private void imagen(PDImageXObject imagen, float x, float yImagen, float ancho, float alto) throws IOException {

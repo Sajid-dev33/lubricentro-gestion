@@ -21,9 +21,15 @@ información en **PDF con código QR**, **QR en PNG**, **reporte PDF** y **CSV**
 - Ver detalles completos, editar (carga el vehículo en la Vista 1) y eliminar con confirmación.
 - Exportar desde ambas vistas:
   - **Tarjeta PDF con código QR** (una hoja con todos los datos + QR + lista de trabajos y total).
-  - **QR en PNG / en el PDF** para imprimir y pegar en el vehículo: al escanearlo con el celular se abre
-    el navegador (Google) con la información del vehículo visible en la búsqueda. El PDF tiene formato
-    compacto tipo **boleta**, listo para imprimir para el cliente.
+  - **QR en PNG / en el PDF (texto privado):** los datos viajan dentro del propio QR y **no se publican
+    en ningún sitio de internet**. Los celulares modernos los muestran al escanear.
+  - **QR de página web:** desde "Ver detalles" se genera un QR que apunta a una página con la ficha
+    completa del vehículo (bonita, tipo tarjeta). Esa página la sirve **el propio programa** en la red
+    local: se escanea desde cualquier celular conectado al **mismo WiFi** que la computadora, mientras
+    el programa esté abierto. Nada sale a internet. La primera vez, Windows puede preguntar si se
+    permite el acceso a la red: hay que aceptar.
+  - El PDF de la tarjeta tiene formato compacto tipo **boleta**: encabezado, datos, detalles, trabajos
+    con total y el QR arriba a la derecha.
   - **Reporte PDF** de todos los vehículos filtrados.
   - **CSV** compatible con Excel.
   - **Imprimir** la tarjeta directamente (si hay impresora instalada).

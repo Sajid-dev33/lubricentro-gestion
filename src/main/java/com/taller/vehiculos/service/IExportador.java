@@ -20,6 +20,8 @@ public interface IExportador {
 
     File exportarQrPng(Vehiculo v, Window owner);
 
+    File exportarQrPaginaWeb(Vehiculo v, Window owner);
+
     File exportarCsv(List<Vehiculo> vehiculos, Window owner);
 
     void imprimirTarjeta(Vehiculo v, Window owner);

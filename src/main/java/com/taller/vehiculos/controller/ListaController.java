@@ -110,8 +110,9 @@ public class ListaController {
 
         ButtonType btnPdf = new ButtonType("Exportar tarjeta PDF", ButtonBar.ButtonData.LEFT);
         ButtonType btnQr = new ButtonType("Exportar QR (PNG)", ButtonBar.ButtonData.LEFT);
+        ButtonType btnQrWeb = new ButtonType("QR de página web", ButtonBar.ButtonData.LEFT);
         ButtonType btnImprimir = new ButtonType("Imprimir", ButtonBar.ButtonData.LEFT);
-        dialogo.getDialogPane().getButtonTypes().setAll(btnPdf, btnQr, btnImprimir, ButtonType.CLOSE);
+        dialogo.getDialogPane().getButtonTypes().setAll(btnPdf, btnQr, btnQrWeb, btnImprimir, ButtonType.CLOSE);
         dialogo.setResultConverter(bt -> {
             Window ventana = dialogo.getDialogPane().getScene().getWindow();
             try {
@@ -124,6 +125,15 @@ public class ListaController {
                     File f = exportador.exportarQrPng(v, ventana);
                     if (f != null) {
                         info("Código QR generado", "El QR se guardó en:\n" + f.getAbsolutePath());
+                    }
+                } else if (bt == btnQrWeb) {
+                    File f = exportador.exportarQrPaginaWeb(v, ventana);
+                    if (f != null) {
+                        info("QR de página web generado",
+                                "El QR se guardó en:\n" + f.getAbsolutePath()
+                                        + "\n\nApunta a una página con la ficha completa del vehículo, servida por este programa en la red local."
+                                        + "\n\nFunciona con cualquier celular conectado al mismo WiFi que la computadora,"
+                                        + " mientras este programa esté abierto. Los datos no salen a internet.");
                     }
                 } else if (bt == btnImprimir) {
                     exportador.imprimirTarjeta(v, ventana);
