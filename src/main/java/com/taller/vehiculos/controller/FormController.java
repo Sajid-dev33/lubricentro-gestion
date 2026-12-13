@@ -18,6 +18,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -25,6 +26,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.GridPane;
 
 import java.time.LocalDate;
@@ -58,6 +60,7 @@ public class FormController {
     private int vehiculoId = 0;
 
     @FXML private Label lblTitulo;
+    @FXML private ScrollPane scrollFormulario;
     @FXML private ComboBox<String> cmbTipo;
     @FXML private TextField txtMarca;
     @FXML private TextField txtModelo;
@@ -107,8 +110,31 @@ public class FormController {
         tablaTrabajos.setItems(trabajos);
         trabajos.addListener((ListChangeListener<Trabajo>) cambio -> actualizarTotal());
 
+        acelerarScroll();
+
         dpFecha.setValue(LocalDate.now());
         dpFechaTrabajo.setValue(LocalDate.now());
+    }
+
+    /**
+     * Hace que la rueda del mouse desplace el formulario mucho más rápido
+     * que la velocidad por defecto de JavaFX.
+     */
+    private void acelerarScroll() {
+        scrollFormulario.addEventFilter(ScrollEvent.SCROLL, evento -> {
+            if (evento.getDeltaY() == 0 || scrollFormulario.getContent() == null) {
+                return;
+            }
+            double altoContenido = scrollFormulario.getContent().getBoundsInLocal().getHeight();
+            double altoVisible = scrollFormulario.getViewportBounds().getHeight();
+            double rango = altoContenido - altoVisible;
+            if (rango <= 0) {
+                return;
+            }
+            double nuevoValor = scrollFormulario.getVvalue() - evento.getDeltaY() * 3.0 / rango;
+            scrollFormulario.setVvalue(Math.max(0, Math.min(1, nuevoValor)));
+            evento.consume();
+        });
     }
 
     @FXML

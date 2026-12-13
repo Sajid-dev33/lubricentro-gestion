@@ -119,11 +119,74 @@ public class VehiculoDAO implements IVehiculoDAO {
     }
 
     public void eliminar(int id) {
-        try (PreparedStatement ps = Database.get().prepareStatement("DELETE FROM vehiculo WHERE id=?")) {
-            ps.setInt(1, id);
-            ps.executeUpdate();
+        Connection con = Database.get();
+        try {
+            con.setAutoCommit(false);
+            try (Statement st = con.createStatement()) {
+                st.execute("PRAGMA defer_foreign_keys = ON");
+            }
+            try (PreparedStatement ps = con.prepareStatement("DELETE FROM vehiculo WHERE id=?")) {
+                ps.setInt(1, id);
+                ps.executeUpdate();
+            }
+            reordenarIds(con);
+            con.commit();
         } catch (SQLException e) {
+            try {
+                con.rollback();
+            } catch (SQLException ignore) {
+                // se ignora: ya se informa el error principal
+            }
             throw new PersistenciaException("Error al eliminar el vehículo: " + e.getMessage(), e);
+        } finally {
+            try {
+                con.setAutoCommit(true);
+            } catch (SQLException ignore) {
+                // se ignora
+            }
+        }
+    }
+
+    /**
+     * Renúmero los vehículos de forma consecutiva (1, 2, 3, ...) después de eliminar,
+     * actualizando también detalles y trabajos para que las referencias sigan siendo correctas.
+     * Si la tabla queda vacía, el próximo vehículo vuelve a ser el ID 1.
+     */
+    private void reordenarIds(Connection con) throws SQLException {
+        final int desfase = 1_000_000;
+        try (Statement st = con.createStatement()) {
+            st.executeUpdate("UPDATE vehiculo SET id = id + " + desfase);
+            st.executeUpdate("UPDATE vehiculo_detalle SET vehiculo_id = vehiculo_id + " + desfase);
+            st.executeUpdate("UPDATE trabajo SET vehiculo_id = vehiculo_id + " + desfase);
+        }
+        List<Integer> idsActuales = new ArrayList<>();
+        try (Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery("SELECT id FROM vehiculo ORDER BY id")) {
+            while (rs.next()) {
+                idsActuales.add(rs.getInt(1));
+            }
+        }
+        int nuevoId = 1;
+        try (PreparedStatement psVehiculo = con.prepareStatement("UPDATE vehiculo SET id=? WHERE id=?");
+             PreparedStatement psDetalle = con.prepareStatement("UPDATE vehiculo_detalle SET vehiculo_id=? WHERE vehiculo_id=?");
+             PreparedStatement psTrabajo = con.prepareStatement("UPDATE trabajo SET vehiculo_id=? WHERE vehiculo_id=?")) {
+            for (Integer idViejo : idsActuales) {
+                psVehiculo.setInt(1, nuevoId);
+                psVehiculo.setInt(2, idViejo);
+                psVehiculo.executeUpdate();
+                psDetalle.setInt(1, nuevoId);
+                psDetalle.setInt(2, idViejo);
+                psDetalle.executeUpdate();
+                psTrabajo.setInt(1, nuevoId);
+                psTrabajo.setInt(2, idViejo);
+                psTrabajo.executeUpdate();
+                nuevoId++;
+            }
+        }
+        try (Statement st = con.createStatement()) {
+            st.executeUpdate("UPDATE sqlite_sequence SET seq=" + idsActuales.size() + " WHERE name='vehiculo'");
+        } catch (SQLException ignore) {
+            // sqlite_sequence puede no existir; el contador se ajusta solo
         }
     }
 
