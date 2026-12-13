@@ -139,11 +139,21 @@ y usa la excepción `ValidacionException`, que acumula y muestra **todos** los e
 - **Tipos de vehículo y sus campos específicos:** edita el mapa `CAMPOS_POR_TIPO` al inicio de
   `FormController.java`. Cada tipo es una lista de nombres de campos; se guardan como detalles
   adicionales en la base de datos.
-- **Contenido del QR:** `QrService.contenidoUrl(...)` arma la URL de Google que se escanea
-  (y `QrService.contenido(...)` genera el resumen en texto plano, por si algún día se prefiere).
-  Nota: para que el QR abra una **página web propia** con la ficha del vehículo haría falta un
-  servidor/hosting donde publicar los datos; hoy el QR lleva los datos dentro de la propia URL.
-- **Diseño del PDF:** `ExportService.exportarTarjetaPdfConAviso(...)`.
+- **QR:** el QR normal lleva los datos dentro del propio código (texto privado, nada se
+  publica en internet: `QrService.contenido(...)`). Con el botón **"QR de página web"** se genera
+  un QR con la dirección local de la ficha (servida por `ServidorFicha` en tu propia red/LAN).
+- **Diseño del PDF:** `ExportService.exportarTarjetaPdf(...)`.
+
+### Imágenes de fondo y logo
+
+Las imágenes viven en `src/main/resources/com/taller/vehiculos/imagenes/`:
+
+- `fondo-lateral.png` → fondo de la barra lateral azul.
+- `fondo.png` → fondo del área de contenido blanco.
+- `logo.png` (opcional, si no existe simplemente no se muestra) → logo arriba de la barra lateral.
+
+Para poner las tuyas, reemplaza esos archivos **manteniendo los mismos nombres** y reconstruye
+la aplicación. Se muestran escaladas para cubrir todo el espacio (`cover`).
 
 ## Dependencias usadas
 

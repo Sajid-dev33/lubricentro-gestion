@@ -14,6 +14,8 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -74,6 +76,16 @@ public class App extends Application {
         Label marca = new Label("Gestión de\nVehículos");
         marca.getStyleClass().add("marca");
 
+        VBox contenido = new VBox(10);
+        contenido.getChildren().addAll(marca);
+
+        java.net.URL logoUrl = getClass().getResource("/com/taller/vehiculos/imagenes/logo.png");
+        if (logoUrl != null) {
+            ImageView logo = new ImageView(new Image(logoUrl.toExternalForm(), 170, 100, true, true));
+            logo.setPreserveRatio(true);
+            contenido.getChildren().add(0, logo);
+        }
+
         Label subtitulo = new Label("Registro y control de trabajos");
         subtitulo.getStyleClass().add("marca-sub");
         subtitulo.setWrapText(true);
@@ -95,8 +107,11 @@ public class App extends Application {
         pie.getStyleClass().add("marca-sub");
         pie.setWrapText(true);
 
-        VBox sidebar = new VBox(10, marca, subtitulo, btnNavForm, btnNavLista, espaciador, pie);
+        contenido.getChildren().addAll(subtitulo, btnNavForm, btnNavLista, espaciador, pie);
+
+        VBox sidebar = new VBox();
         sidebar.getStyleClass().add("sidebar");
+        sidebar.getChildren().add(contenido);
         return sidebar;
     }
 

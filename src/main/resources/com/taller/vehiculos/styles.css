@@ -7,6 +7,10 @@
 
 .sidebar {
     -fx-background-color: #0f172a;
+    -fx-background-image: url("imagenes/fondo-lateral.png");
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center;
+    -fx-background-size: cover;
     -fx-min-width: 240;
     -fx-pref-width: 240;
     -fx-padding: 26 18 26 18;
@@ -201,8 +205,16 @@
 
 /* ---------- Varios ---------- */
 
-.scroll-pane, .scroll-pane .viewport {
+.scroll-pane {
     -fx-background-color: transparent;
+}
+
+.scroll-pane .viewport {
+    -fx-background-color: #eef2f7;
+    -fx-background-image: url("imagenes/fondo.png");
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center;
+    -fx-background-size: cover;
 }
 
 .separator .line {
