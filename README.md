@@ -123,11 +123,13 @@ gestion-vehiculos/
 Toda la validación está centralizada en `ValidadorVehiculo` (implementación de `IValidadorVehiculo`)
 y usa la excepción `ValidacionException`, que acumula y muestra **todos** los errores de una vez:
 
-- Tipo y marca obligatorios; fecha de ingreso obligatoria y no futura.
+- **Obligatorios:** tipo de vehículo, marca, **kilometraje actual** y **placa**; la fecha de ingreso
+  es obligatoria y no puede ser futura.
 - **Teléfono:** solo números y los símbolos `+ ( ) -` (rechaza letras). Ejemplo: `555 123 4567` ✅, `555-abc` ❌.
 - Año: número entero entre 1900 y el año siguiente al actual.
-- Kilometraje: entero positivo.
-- Placa: solo letras, números y guiones (3–12 caracteres).
+- Kilometraje actual: entero positivo.
+- Placa: obligatoria; solo letras, números y guiones (3–12 caracteres).
+- Próximo cambio de aceite y fecha de mantención: opcionales, fechas válidas.
 - VIN: solo letras y números (6–25 caracteres).
 - Costo de trabajo: número positivo (acepta coma o punto decimal).
 - Detalles adicionales: nombre obligatorio, longitudes máximas.
@@ -142,7 +144,16 @@ y usa la excepción `ValidacionException`, que acumula y muestra **todos** los e
 - **QR:** el QR normal lleva los datos dentro del propio código (texto privado, nada se
   publica en internet: `QrService.contenido(...)`). Con el botón **"QR de página web"** se genera
   un QR con la dirección local de la ficha (servida por `ServidorFicha` en tu propia red/LAN).
-- **Diseño del PDF:** `ExportService.exportarTarjetaPdf(...)`.
+- **Diseño del PDF:** `ExportService.exportarTarjetaPdf(...)`. La boleta sale en **tamaño carta**
+  (la hoja se llena al imprimir, no queda un cuarto usado), con letra grande y **solo los campos
+  donde se escribió algo**.
+- **Logo al reverso de la boleta:** guarda el logo del lubricentro como
+  `src/main/resources/com/taller/vehiculos/imagenes/logo-lubricentro.png` y reconstruye la
+  aplicación; cada boleta PDF incluirá una segunda página con el logo centrado.
+  Mientras el archivo no exista, la boleta queda de una sola página.
+- **Estado "Pagado" de los trabajos:** es un dato interno del administrador para llevar las
+  cuentas (casilla en la tabla de trabajos). Se guarda en la base de datos y **nunca** aparece en
+  la boleta, el QR ni la ficha web del cliente.
 
 ### Imágenes de fondo y logo
 

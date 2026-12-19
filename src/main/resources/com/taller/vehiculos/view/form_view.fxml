@@ -48,14 +48,14 @@
                         <Label text="Año" styleClass="label-form" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
                         <TextField fx:id="txtAnio" promptText="Ej. 2020" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
 
-                        <Label text="Placa" styleClass="label-form" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                        <Label text="Placa *" styleClass="label-form" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
                         <TextField fx:id="txtPlaca" promptText="Ej. ABC-1234" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
                         <Label text="Color" styleClass="label-form" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
                         <TextField fx:id="txtColor" GridPane.columnIndex="3" GridPane.rowIndex="2"/>
 
                         <Label text="N° de serie (VIN)" styleClass="label-form" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
                         <TextField fx:id="txtVin" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
-                        <Label text="Kilometraje" styleClass="label-form" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
+                        <Label text="Kilometraje actual *" styleClass="label-form" GridPane.columnIndex="2" GridPane.rowIndex="3"/>
                         <TextField fx:id="txtKilometraje" promptText="Ej. 85000" GridPane.columnIndex="3" GridPane.rowIndex="3"/>
                     </children>
                 </GridPane>
@@ -83,6 +83,24 @@
                 </GridPane>
                 <Label text="Observaciones" styleClass="label-form"/>
                 <TextArea fx:id="txtObservaciones" prefRowCount="2" wrapText="true"/>
+            </VBox>
+
+            <VBox spacing="12" styleClass="tarjeta">
+                <Label text="MANTENCIÓN Y PRÓXIMO CAMBIO DE ACEITE" styleClass="titulo-seccion"/>
+                <GridPane hgap="14" vgap="12">
+                    <columnConstraints>
+                        <ColumnConstraints/>
+                        <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                        <ColumnConstraints/>
+                        <ColumnConstraints hgrow="ALWAYS" fillWidth="true"/>
+                    </columnConstraints>
+                    <children>
+                        <Label text="Próximo cambio de aceite" styleClass="label-form" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                        <DatePicker fx:id="dpProximoAceite" promptText="Opcional" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                        <Label text="Fecha de mantención" styleClass="label-form" GridPane.columnIndex="2" GridPane.rowIndex="0"/>
+                        <DatePicker fx:id="dpMantencion" promptText="Opcional" GridPane.columnIndex="3" GridPane.rowIndex="0"/>
+                    </children>
+                </GridPane>
             </VBox>
 
             <VBox spacing="12" styleClass="tarjeta">
@@ -128,8 +146,9 @@
                 <TableView fx:id="tablaTrabajos" prefHeight="170">
                     <columns>
                         <TableColumn fx:id="colTrabajoFecha" text="Fecha" prefWidth="110"/>
-                        <TableColumn fx:id="colTrabajoDescripcion" text="Descripción" prefWidth="520"/>
-                        <TableColumn fx:id="colTrabajoCosto" text="Costo" prefWidth="120"/>
+                        <TableColumn fx:id="colTrabajoDescripcion" text="Descripción" prefWidth="440"/>
+                        <TableColumn fx:id="colTrabajoCosto" text="Costo" prefWidth="110"/>
+                        <TableColumn fx:id="colTrabajoPagado" text="Pagado" prefWidth="80"/>
                     </columns>
                     <placeholder>
                         <Label text="Sin trabajos registrados"/>

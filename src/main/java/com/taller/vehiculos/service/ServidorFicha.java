@@ -122,10 +122,12 @@ public final class ServidorFicha {
         fila(sb, "Año", v.getAnio() == null ? "" : String.valueOf(v.getAnio()));
         fila(sb, "Color", v.getColor());
         fila(sb, "N° de serie (VIN)", v.getVin());
-        fila(sb, "Kilometraje", v.getKilometraje() == null ? "" : String.valueOf(v.getKilometraje()));
+        fila(sb, "Kilometraje actual", v.getKilometraje() == null ? "" : String.valueOf(v.getKilometraje()));
         fila(sb, "Cliente", v.getClienteNombre());
         fila(sb, "Teléfono", v.getClienteTelefono());
         fila(sb, "Fecha de ingreso", v.getFechaIngreso());
+        fila(sb, "Próximo cambio de aceite", v.getProximoAceite());
+        fila(sb, "Fecha de mantención", v.getFechaMantencion());
         sb.append("</table>");
 
         if (!v.getDetalles().isEmpty()) {
@@ -183,8 +185,12 @@ public final class ServidorFicha {
     }
 
     private static void fila(StringBuilder sb, String etiqueta, String valor) {
+        // La ficha pública solo muestra datos generales donde se escribió algo.
+        if (valor == null || valor.isBlank()) {
+            return;
+        }
         sb.append("<tr><td class=\"k\">").append(esc(etiqueta)).append("</td><td>")
-          .append(esc(valor == null ? "" : valor)).append("</td></tr>");
+          .append(esc(valor)).append("</td></tr>");
     }
 
     private static String esc(String s) {

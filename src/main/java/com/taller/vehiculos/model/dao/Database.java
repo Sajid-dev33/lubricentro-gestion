@@ -78,14 +78,35 @@ public final class Database {
                 + " descripcion TEXT NOT NULL,"
                 + " costo REAL NOT NULL DEFAULT 0,"
                 + " fecha TEXT NOT NULL,"
+                + " pagado INTEGER NOT NULL DEFAULT 0,"
                 + " FOREIGN KEY (vehiculo_id) REFERENCES vehiculo(id) ON DELETE CASCADE)"
         };
         try (Statement st = get().createStatement()) {
             for (String sql : sentencias) {
                 st.execute(sql);
             }
+            migrar(st);
         } catch (Exception e) {
             throw new PersistenciaException("No se pudo preparar la base de datos: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Migraciones para bases de datos creadas con versiones anteriores:
+     * agrega columnas nuevas sin perder los datos ya guardados.
+     */
+    private static void migrar(Statement st) {
+        String[][] migraciones = {
+            {"vehiculo", "proximo_aceite", "TEXT"},
+            {"vehiculo", "fecha_mantencion", "TEXT"},
+            {"trabajo", "pagado", "INTEGER NOT NULL DEFAULT 0"}
+        };
+        for (String[] m : migraciones) {
+            try {
+                st.execute("ALTER TABLE " + m[0] + " ADD COLUMN " + m[1] + " " + m[2]);
+            } catch (Exception yaExiste) {
+                // la columna ya existe en esta base de datos: nada que hacer
+            }
         }
     }
 }

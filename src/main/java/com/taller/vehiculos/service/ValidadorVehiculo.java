@@ -42,13 +42,19 @@ public class ValidadorVehiculo implements IValidadorVehiculo {
         if (v.getAnio() != null && (v.getAnio() < 1900 || v.getAnio() > LocalDate.now().getYear() + 1)) {
             errores.add("• El año debe estar entre 1900 y " + (LocalDate.now().getYear() + 1) + ".");
         }
-        if (v.getKilometraje() != null && (v.getKilometraje() < 0 || v.getKilometraje() > 10_000_000)) {
-            errores.add("• El kilometraje debe ser un número positivo.");
+        if (v.getKilometraje() == null) {
+            errores.add("• El kilometraje actual es obligatorio.");
+        } else if (v.getKilometraje() < 0 || v.getKilometraje() > 10_000_000) {
+            errores.add("• El kilometraje actual debe ser un número positivo.");
         }
         String placa = texto(v.getPlaca());
-        if (!placa.isEmpty() && !PLACA.matcher(placa).matches()) {
+        if (placa.isEmpty()) {
+            errores.add("• La placa es obligatoria.");
+        } else if (!PLACA.matcher(placa).matches()) {
             errores.add("• La placa solo puede tener letras, números y guiones (3 a 12 caracteres).");
         }
+        validarFechaOpcional(v.getProximoAceite(), "próximo cambio de aceite", errores);
+        validarFechaOpcional(v.getFechaMantencion(), "fecha de mantención", errores);
         String vin = texto(v.getVin());
         if (!vin.isEmpty() && !VIN.matcher(vin).matches()) {
             errores.add("• El N° de serie (VIN) solo puede tener letras y números (6 a 25 caracteres).");
@@ -120,6 +126,18 @@ public class ValidadorVehiculo implements IValidadorVehiculo {
             return costo;
         } catch (NumberFormatException e) {
             throw new ValidacionException("• El costo debe ser un número positivo, por ejemplo 150 o 150.50.");
+        }
+    }
+
+    private void validarFechaOpcional(String fecha, String nombreCampo, List<String> errores) {
+        String f = texto(fecha);
+        if (f.isEmpty()) {
+            return;
+        }
+        try {
+            LocalDate.parse(f);
+        } catch (Exception e) {
+            errores.add("• La " + nombreCampo + " no es una fecha válida.");
         }
     }
 

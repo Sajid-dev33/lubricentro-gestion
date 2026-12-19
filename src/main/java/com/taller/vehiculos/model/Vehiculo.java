@@ -17,6 +17,8 @@ public class Vehiculo {
     private String clienteNombre;
     private String clienteTelefono;
     private String fechaIngreso;
+    private String proximoAceite;
+    private String fechaMantencion;
     private String observaciones;
 
     private final ObservableList<DetalleVehiculo> detalles = FXCollections.observableArrayList();
@@ -116,6 +118,22 @@ public class Vehiculo {
 
     public void setFechaIngreso(String fechaIngreso) {
         this.fechaIngreso = fechaIngreso;
+    }
+
+    public String getProximoAceite() {
+        return proximoAceite;
+    }
+
+    public void setProximoAceite(String proximoAceite) {
+        this.proximoAceite = proximoAceite;
+    }
+
+    public String getFechaMantencion() {
+        return fechaMantencion;
+    }
+
+    public void setFechaMantencion(String fechaMantencion) {
+        this.fechaMantencion = fechaMantencion;
     }
 
     public String getObservaciones() {

@@ -17,4 +17,9 @@ public interface IVehiculoDAO {
     void eliminar(int id);
 
     void eliminarTrabajo(int id);
+
+    /**
+     * Marca o desmarca un trabajo como pagado (dato interno del administrador).
+     */
+    void actualizarPagado(int trabajoId, boolean pagado);
 }

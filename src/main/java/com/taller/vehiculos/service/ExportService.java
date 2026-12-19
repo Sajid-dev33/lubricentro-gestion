@@ -22,6 +22,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -45,17 +46,19 @@ public class ExportService implements IExportador {
         box.getChildren().add(titulo);
 
         box.getChildren().add(fila("ID", String.valueOf(v.getId())));
-        box.getChildren().add(fila("Tipo", v.getTipo()));
-        box.getChildren().add(fila("Marca", v.getMarca()));
-        box.getChildren().add(fila("Modelo", v.getModelo()));
-        box.getChildren().add(fila("Año", v.getAnio() == null ? "" : String.valueOf(v.getAnio())));
-        box.getChildren().add(fila("Placa", v.getPlaca()));
-        box.getChildren().add(fila("N° de serie (VIN)", v.getVin()));
-        box.getChildren().add(fila("Color", v.getColor()));
-        box.getChildren().add(fila("Kilometraje", v.getKilometraje() == null ? "" : String.valueOf(v.getKilometraje())));
-        box.getChildren().add(fila("Cliente", v.getClienteNombre()));
-        box.getChildren().add(fila("Teléfono", v.getClienteTelefono()));
-        box.getChildren().add(fila("Fecha de ingreso", v.getFechaIngreso()));
+        agregarFila(box, "Tipo", v.getTipo());
+        agregarFila(box, "Marca", v.getMarca());
+        agregarFila(box, "Modelo", v.getModelo());
+        agregarFila(box, "Año", v.getAnio() == null ? "" : String.valueOf(v.getAnio()));
+        agregarFila(box, "Placa", v.getPlaca());
+        agregarFila(box, "N° de serie (VIN)", v.getVin());
+        agregarFila(box, "Color", v.getColor());
+        agregarFila(box, "Kilometraje actual", v.getKilometraje() == null ? "" : String.valueOf(v.getKilometraje()));
+        agregarFila(box, "Cliente", v.getClienteNombre());
+        agregarFila(box, "Teléfono", v.getClienteTelefono());
+        agregarFila(box, "Fecha de ingreso", fechaBonita(v.getFechaIngreso()));
+        agregarFila(box, "Próximo cambio de aceite", fechaBonita(v.getProximoAceite()));
+        agregarFila(box, "Fecha de mantención", fechaBonita(v.getFechaMantencion()));
 
         if (!v.getDetalles().isEmpty()) {
             box.getChildren().add(seccion("Detalles adicionales"));
@@ -87,59 +90,67 @@ public class ExportService implements IExportador {
             return null;
         }
         try (PDDocument doc = new PDDocument()) {
-            PdfSalida out = new PdfSalida(doc, 760, 14);
+            // Boleta en tamaño carta (216 × 279 mm = 612 × 792 pt): al imprimir, el PDF
+            // sale 1:1 y llena la hoja en lugar de quedar en una esquina.
+            PdfSalida out = new PdfSalida(doc, 758, 24, 50, 200, 452, 562);
 
-            out.linea(true, 15, "TARJETA DEL VEHÍCULO");
-            out.linea(false, 9, "ID " + v.getId() + "  |  Ingreso " + n(v.getFechaIngreso())
+            out.linea(true, 20, "TARJETA DEL VEHÍCULO");
+            out.linea(false, 10, "ID " + v.getId() + "  |  Ingreso " + n(v.getFechaIngreso())
                     + "  |  " + n(v.getTipo()));
             out.lineaSeparadora();
 
-            byte[] qr = QrService.generarPng(QrService.contenido(v), 320);
+            byte[] qr = QrService.generarPng(QrService.contenido(v), 400);
             PDImageXObject imagen = PDImageXObject.createFromByteArray(doc, qr, "qr.png");
-            out.imagen(imagen, 472, 622, 96, 96);
-            out.rectangulo(472, 622, 96, 96);
-            out.textoEn(472, 610, 7, "Escanea para ver la información");
+            out.imagen(imagen, 452, 620, 110, 110);
+            out.rectangulo(452, 620, 110, 110);
+            out.textoEn(458, 607, 8, "Escanea para ver la información");
 
-            out.dato("ID", String.valueOf(v.getId()), 58);
-            out.dato("Tipo", v.getTipo(), 58);
-            out.dato("Marca", v.getMarca(), 58);
-            out.dato("Modelo", v.getModelo(), 58);
-            out.dato("Año", v.getAnio() == null ? "" : String.valueOf(v.getAnio()), 58);
-            out.dato("Placa", v.getPlaca(), 58);
-            out.dato("N° de serie (VIN)", v.getVin(), 58);
-            out.dato("Color", v.getColor(), 58);
-            out.dato("Kilometraje", v.getKilometraje() == null ? "" : String.valueOf(v.getKilometraje()), 58);
-            out.dato("Cliente", v.getClienteNombre(), 58);
-            out.dato("Teléfono", v.getClienteTelefono(), 58);
-            out.dato("Fecha de ingreso", v.getFechaIngreso(), 58);
+            // Solo se escriben los datos generales donde el usuario escribió algo.
+            out.dato("ID", String.valueOf(v.getId()), 40);
+            out.datoSiHay("Tipo", v.getTipo(), 40);
+            out.datoSiHay("Marca", v.getMarca(), 40);
+            out.datoSiHay("Modelo", v.getModelo(), 40);
+            out.datoSiHay("Año", v.getAnio() == null ? "" : String.valueOf(v.getAnio()), 40);
+            out.datoSiHay("Placa", v.getPlaca(), 40);
+            out.datoSiHay("N° de serie (VIN)", v.getVin(), 40);
+            out.datoSiHay("Color", v.getColor(), 40);
+            out.datoSiHay("Kilometraje actual", v.getKilometraje() == null ? "" : String.valueOf(v.getKilometraje()), 40);
+            out.datoSiHay("Cliente", v.getClienteNombre(), 40);
+            out.datoSiHay("Teléfono", v.getClienteTelefono(), 40);
+            out.datoSiHay("Fecha de ingreso", fechaBonita(v.getFechaIngreso()), 40);
+            out.datoSiHay("Próximo cambio de aceite", fechaBonita(v.getProximoAceite()), 40);
+            out.datoSiHay("Fecha de mantención", fechaBonita(v.getFechaMantencion()), 40);
 
             if (!v.getDetalles().isEmpty()) {
                 out.seccion("DETALLES ADICIONALES");
                 for (DetalleVehiculo d : v.getDetalles()) {
-                    out.dato(d.getClave(), d.getValor(), 62);
+                    out.asegurarEspacio();
+                    out.dato(d.getClave(), d.getValor(), 40);
                 }
             }
             if (!v.getTrabajos().isEmpty()) {
                 out.seccion("TRABAJOS REALIZADOS");
                 for (Trabajo t : v.getTrabajos()) {
                     out.asegurarEspacio();
-                    out.linea(false, 9, t.getFecha() + "  |  " + t.getDescripcion()
+                    out.linea(false, 10, t.getFecha() + "  |  " + t.getDescripcion()
                             + "  |  $" + String.format("%.2f", t.getCosto()));
                 }
                 out.asegurarEspacio();
-                out.linea(true, 11, "TOTAL: $" + String.format("%.2f", v.getTotalTrabajos()));
+                out.linea(true, 13, "TOTAL: $" + String.format("%.2f", v.getTotalTrabajos()));
             }
-            if (v.getObservaciones() != null && !v.getObservaciones().isBlank()) {
+            if (hayDato(v.getObservaciones())) {
                 out.seccion("OBSERVACIONES");
-                for (String parte : partir(v.getObservaciones().trim(), 90)) {
+                for (String parte : partir(v.getObservaciones().trim(), 78)) {
                     out.asegurarEspacio();
-                    out.linea(false, 9, parte);
+                    out.linea(false, 10, parte);
                 }
             }
             out.asegurarEspacio();
-            out.linea(false, 7, "Generado el " + LocalDateTime.now()
+            out.linea(false, 8, "Generado el " + LocalDateTime.now()
                     .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) + "  |  Gestión de Vehículos");
             out.cerrar();
+
+            agregarReverso(doc);
             doc.save(destino);
             return destino;
         } catch (Exception e) {
@@ -157,7 +168,7 @@ public class ExportService implements IExportador {
             return null;
         }
         try (PDDocument doc = new PDDocument()) {
-            PdfSalida out = new PdfSalida(doc, 750, 16);
+            PdfSalida out = new PdfSalida(doc, 750, 16, 40, 150, 472, 572);
             out.linea(true, 18, "REPORTE DE VEHÍCULOS");
             out.linea(false, 10, vehiculos.size() + " vehículo(s)  |  Generado el "
                     + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
@@ -232,7 +243,7 @@ public class ExportService implements IExportador {
             StringBuilder sb = new StringBuilder();
             sb.append('\uFEFF');
             sb.append("VEHICULOS\n");
-            sb.append("id;tipo;marca;modelo;anio;placa;vin;color;kilometraje;cliente;telefono;fecha_ingreso;observaciones\n");
+            sb.append("id;tipo;marca;modelo;anio;placa;vin;color;kilometraje_actual;cliente;telefono;fecha_ingreso;proximo_aceite;fecha_mantencion;observaciones\n");
             for (Vehiculo v : vehiculos) {
                 sb.append(campo(String.valueOf(v.getId()))).append(';')
                   .append(campo(v.getTipo())).append(';')
@@ -246,6 +257,8 @@ public class ExportService implements IExportador {
                   .append(campo(v.getClienteNombre())).append(';')
                   .append(campo(v.getClienteTelefono())).append(';')
                   .append(campo(v.getFechaIngreso())).append(';')
+                  .append(campo(v.getProximoAceite())).append(';')
+                  .append(campo(v.getFechaMantencion())).append(';')
                   .append(campo(v.getObservaciones())).append('\n');
             }
             sb.append("\nDETALLES\nvehiculo_id;clave;valor\n");
@@ -256,13 +269,14 @@ public class ExportService implements IExportador {
                       .append(campo(d.getValor())).append('\n');
                 }
             }
-            sb.append("\nTRABAJOS\nvehiculo_id;fecha;descripcion;costo\n");
+            sb.append("\nTRABAJOS\nvehiculo_id;fecha;descripcion;costo;pagado\n");
             for (Vehiculo v : vehiculos) {
                 for (Trabajo t : v.getTrabajos()) {
                     sb.append(v.getId()).append(';')
                       .append(campo(t.getFecha())).append(';')
                       .append(campo(t.getDescripcion())).append(';')
-                      .append(t.getCosto()).append('\n');
+                      .append(t.getCosto()).append(';')
+                      .append(t.isPagado() ? "SI" : "NO").append('\n');
                 }
             }
             Files.writeString(destino.toPath(), sb.toString(), StandardCharsets.UTF_8);
@@ -305,6 +319,30 @@ public class ExportService implements IExportador {
         Label v = new Label(valor == null ? "" : valor);
         v.setWrapText(true);
         return new HBox(8, l, v);
+    }
+
+    /** Devuelve true si el texto tiene contenido visible (para omitir campos vacíos). */
+    private static boolean hayDato(String valor) {
+        return valor != null && !valor.isBlank();
+    }
+
+    /** Convierte una fecha ISO (2025-01-15) a formato 15/01/2025; si no es fecha, la devuelve tal cual. */
+    private static String fechaBonita(String iso) {
+        if (!hayDato(iso)) {
+            return "";
+        }
+        try {
+            return LocalDate.parse(iso.trim()).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        } catch (Exception e) {
+            return iso.trim();
+        }
+    }
+
+    /** Agrega la fila solo si el valor tiene contenido: la boleta no muestra campos vacíos. */
+    private static void agregarFila(VBox box, String etiqueta, String valor) {
+        if (hayDato(valor)) {
+            box.getChildren().add(fila(etiqueta, valor));
+        }
     }
 
     private static Label seccion(String texto) {
@@ -363,13 +401,42 @@ public class ExportService implements IExportador {
     }
 
     /**
+     * Agrega el reverso de la boleta con el logo del lubricentro. Si aún no existe
+     * el archivo "logo-lubricentro.png" en las imágenes del programa, no se agrega
+     * nada (el PDF queda con una sola página). Cuando el cliente entregue su logo,
+     * basta con guardar el archivo con ese nombre y reconstruir la aplicación.
+     */
+    private static void agregarReverso(PDDocument doc) throws IOException {
+        java.net.URL logoUrl = ExportService.class.getResource("/com/taller/vehiculos/imagenes/logo-lubricentro.png");
+        if (logoUrl == null) {
+            return;
+        }
+        PDImageXObject logo = PDImageXObject.createFromByteArray(doc,
+                logoUrl.openStream().readAllBytes(), "logo-lubricentro.png");
+        PDPage reverso = new PDPage(PDRectangle.LETTER);
+        doc.addPage(reverso);
+        try (PDPageContentStream cs = new PDPageContentStream(doc, reverso)) {
+            // Escala el logo para que quepa centrado en la hoja.
+            float maxAncho = 380;
+            float maxAlto = 380;
+            float escala = Math.min(1, Math.min(maxAncho / logo.getWidth(), maxAlto / logo.getHeight()));
+            float ancho = logo.getWidth() * escala;
+            float alto = logo.getHeight() * escala;
+            float x = (PDRectangle.LETTER.getWidth() - ancho) / 2;
+            float y = (PDRectangle.LETTER.getHeight() - alto) / 2;
+            cs.drawImage(logo, x, y, ancho, alto);
+        }
+    }
+
+    /**
      * Escritor de PDF con salto de página automático y geometría controlada.
      */
     private static final class PdfSalida {
 
-        private static final float X_ETIQUETA = 40;
-        private static final float X_VALOR = 150;
-        private static final float X_FIN = 572;
+        private final float xEtiqueta;
+        private final float xValor;
+        private final float xQr;
+        private final float xFin;
 
         private final PDDocument doc;
         private final float yInicial;
@@ -377,10 +444,15 @@ public class ExportService implements IExportador {
         private PDPageContentStream cs;
         private float y;
 
-        private PdfSalida(PDDocument doc, float yInicial, float paso) throws IOException {
+        private PdfSalida(PDDocument doc, float yInicial, float paso,
+                          float xEtiqueta, float xValor, float xQr, float xFin) throws IOException {
             this.doc = doc;
             this.yInicial = yInicial;
             this.paso = paso;
+            this.xEtiqueta = xEtiqueta;
+            this.xValor = xValor;
+            this.xQr = xQr;
+            this.xFin = xFin;
             nuevaPagina();
         }
 
@@ -413,29 +485,37 @@ public class ExportService implements IExportador {
         private void linea(boolean negrita, float tamano, String texto) throws IOException {
             cs.beginText();
             cs.setFont(negrita ? PDType1Font.HELVETICA_BOLD : PDType1Font.HELVETICA, tamano);
-            cs.newLineAtOffset(X_ETIQUETA, y);
-            cs.showText(truncar(texto == null ? "" : texto, 95));
+            cs.newLineAtOffset(xEtiqueta, y);
+            cs.showText(truncar(texto == null ? "" : texto, 85));
             cs.endText();
             y -= paso;
         }
 
         private void dato(String etiqueta, String valor, int maxCaracteresValor) throws IOException {
             cs.beginText();
-            cs.setFont(PDType1Font.HELVETICA_BOLD, 9);
-            cs.newLineAtOffset(X_ETIQUETA, y);
-            cs.showText(truncar((etiqueta == null ? "" : etiqueta) + ":", 22));
+            cs.setFont(PDType1Font.HELVETICA_BOLD, 11);
+            cs.newLineAtOffset(xEtiqueta, y);
+            cs.showText(truncar((etiqueta == null ? "" : etiqueta) + ":", 26));
             cs.endText();
             cs.beginText();
-            cs.setFont(PDType1Font.HELVETICA, 9);
-            cs.newLineAtOffset(X_VALOR, y);
+            cs.setFont(PDType1Font.HELVETICA, 11);
+            cs.newLineAtOffset(xValor, y);
             cs.showText(truncar(valor == null ? "" : valor, maxCaracteresValor));
             cs.endText();
-            y -= paso - 1;
+            y -= paso - 6;
+        }
+
+        /** Escribe un dato solo si el valor tiene contenido (la boleta no muestra campos vacíos). */
+        private void datoSiHay(String etiqueta, String valor, int maxCaracteresValor) throws IOException {
+            if (hayDato(valor)) {
+                dato(etiqueta, valor, maxCaracteresValor);
+            }
         }
 
         private void seccion(String texto) throws IOException {
-            y -= 6;
-            linea(true, 11, texto);
+            y -= 10;
+            linea(true, 13, texto);
+            y += 6;
         }
 
         private void espaciar() {
@@ -443,11 +523,11 @@ public class ExportService implements IExportador {
         }
 
         private void lineaSeparadora() throws IOException {
-            cs.setLineWidth(0.8f);
-            cs.moveTo(X_ETIQUETA, y);
-            cs.lineTo(X_FIN, y);
+            cs.setLineWidth(1);
+            cs.moveTo(xEtiqueta, y);
+            cs.lineTo(xFin, y);
             cs.stroke();
-            y -= 14;
+            y -= 18;
         }
 
         private void rectangulo(float x, float yRec, float ancho, float alto) throws IOException {

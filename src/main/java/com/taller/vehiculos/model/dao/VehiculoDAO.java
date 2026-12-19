@@ -23,9 +23,10 @@ public class VehiculoDAO implements IVehiculoDAO {
             if (v.getId() > 0) {
                 try (PreparedStatement ps = con.prepareStatement(
                         "UPDATE vehiculo SET tipo=?, marca=?, modelo=?, anio=?, placa=?, vin=?, color=?, kilometraje=?, "
-                            + "cliente_nombre=?, cliente_telefono=?, fecha_ingreso=?, observaciones=? WHERE id=?")) {
+                            + "cliente_nombre=?, cliente_telefono=?, fecha_ingreso=?, proximo_aceite=?, fecha_mantencion=?, "
+                            + "observaciones=? WHERE id=?")) {
                     llenar(ps, v);
-                    ps.setInt(13, v.getId());
+                    ps.setInt(15, v.getId());
                     ps.executeUpdate();
                 }
                 try (PreparedStatement ps = con.prepareStatement("DELETE FROM vehiculo_detalle WHERE vehiculo_id=?")) {
@@ -35,7 +36,8 @@ public class VehiculoDAO implements IVehiculoDAO {
             } else {
                 try (PreparedStatement ps = con.prepareStatement(
                         "INSERT INTO vehiculo (tipo, marca, modelo, anio, placa, vin, color, kilometraje, cliente_nombre, "
-                            + "cliente_telefono, fecha_ingreso, observaciones) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                            + "cliente_telefono, fecha_ingreso, proximo_aceite, fecha_mantencion, observaciones) "
+                            + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                         Statement.RETURN_GENERATED_KEYS)) {
                     llenar(ps, v);
                     ps.executeUpdate();
@@ -56,19 +58,27 @@ public class VehiculoDAO implements IVehiculoDAO {
                 }
                 ps.executeBatch();
             }
-            try (PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO trabajo (vehiculo_id, descripcion, costo, fecha) VALUES (?,?,?,?)")) {
+            try (PreparedStatement psNuevo = con.prepareStatement(
+                        "INSERT INTO trabajo (vehiculo_id, descripcion, costo, fecha, pagado) VALUES (?,?,?,?,?)");
+                 PreparedStatement psPagado = con.prepareStatement(
+                        "UPDATE trabajo SET pagado=? WHERE id=?")) {
                 for (Trabajo t : v.getTrabajos()) {
                     if (t.getId() > 0) {
+                        // trabajo ya guardado: solo sincronizamos el estado de pago
+                        psPagado.setInt(1, t.isPagado() ? 1 : 0);
+                        psPagado.setInt(2, t.getId());
+                        psPagado.addBatch();
                         continue;
                     }
-                    ps.setInt(1, v.getId());
-                    ps.setString(2, t.getDescripcion());
-                    ps.setDouble(3, t.getCosto());
-                    ps.setString(4, t.getFecha());
-                    ps.addBatch();
+                    psNuevo.setInt(1, v.getId());
+                    psNuevo.setString(2, t.getDescripcion());
+                    psNuevo.setDouble(3, t.getCosto());
+                    psNuevo.setString(4, t.getFecha());
+                    psNuevo.setInt(5, t.isPagado() ? 1 : 0);
+                    psNuevo.addBatch();
                 }
-                ps.executeBatch();
+                psNuevo.executeBatch();
+                psPagado.executeBatch();
             }
             con.commit();
         } catch (SQLException e) {
@@ -107,6 +117,8 @@ public class VehiculoDAO implements IVehiculoDAO {
                 v.setClienteNombre(rs.getString("cliente_nombre"));
                 v.setClienteTelefono(rs.getString("cliente_telefono"));
                 v.setFechaIngreso(rs.getString("fecha_ingreso"));
+                v.setProximoAceite(rs.getString("proximo_aceite"));
+                v.setFechaMantencion(rs.getString("fecha_mantencion"));
                 v.setObservaciones(rs.getString("observaciones"));
                 cargarDetalles(v);
                 cargarTrabajos(v);
@@ -199,6 +211,16 @@ public class VehiculoDAO implements IVehiculoDAO {
         }
     }
 
+    public void actualizarPagado(int trabajoId, boolean pagado) {
+        try (PreparedStatement ps = Database.get().prepareStatement("UPDATE trabajo SET pagado=? WHERE id=?")) {
+            ps.setInt(1, pagado ? 1 : 0);
+            ps.setInt(2, trabajoId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new PersistenciaException("Error al actualizar el estado de pago: " + e.getMessage(), e);
+        }
+    }
+
     private void cargarDetalles(Vehiculo v) throws SQLException {
         try (PreparedStatement ps = Database.get().prepareStatement(
                 "SELECT id, clave, valor FROM vehiculo_detalle WHERE vehiculo_id=? ORDER BY id")) {
@@ -213,11 +235,12 @@ public class VehiculoDAO implements IVehiculoDAO {
 
     private void cargarTrabajos(Vehiculo v) throws SQLException {
         try (PreparedStatement ps = Database.get().prepareStatement(
-                "SELECT id, fecha, descripcion, costo FROM trabajo WHERE vehiculo_id=? ORDER BY id")) {
+                "SELECT id, fecha, descripcion, costo, pagado FROM trabajo WHERE vehiculo_id=? ORDER BY id")) {
             ps.setInt(1, v.getId());
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    v.getTrabajos().add(new Trabajo(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getDouble(4)));
+                    v.getTrabajos().add(new Trabajo(rs.getInt(1), rs.getString(2), rs.getString(3),
+                            rs.getDouble(4), rs.getInt(5) != 0));
                 }
             }
         }
@@ -243,6 +266,8 @@ public class VehiculoDAO implements IVehiculoDAO {
         ps.setString(9, v.getClienteNombre());
         ps.setString(10, v.getClienteTelefono());
         ps.setString(11, v.getFechaIngreso());
-        ps.setString(12, v.getObservaciones());
+        ps.setString(12, v.getProximoAceite());
+        ps.setString(13, v.getFechaMantencion());
+        ps.setString(14, v.getObservaciones());
     }
 }

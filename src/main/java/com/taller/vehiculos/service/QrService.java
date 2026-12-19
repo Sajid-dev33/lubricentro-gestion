@@ -43,10 +43,12 @@ public final class QrService {
         if (noVacio(v.getPlaca())) sb.append("Placa: ").append(ascii(v.getPlaca())).append('\n');
         if (noVacio(v.getVin())) sb.append("VIN: ").append(ascii(v.getVin())).append('\n');
         if (noVacio(v.getColor())) sb.append("Color: ").append(ascii(v.getColor())).append('\n');
-        if (v.getKilometraje() != null) sb.append("Kilometraje: ").append(v.getKilometraje()).append('\n');
+        if (v.getKilometraje() != null) sb.append("Kilometraje actual: ").append(v.getKilometraje()).append('\n');
         if (noVacio(v.getClienteNombre())) sb.append("Cliente: ").append(ascii(v.getClienteNombre())).append('\n');
         if (noVacio(v.getClienteTelefono())) sb.append("Telefono: ").append(ascii(v.getClienteTelefono())).append('\n');
         sb.append("Fecha ingreso: ").append(v.getFechaIngreso()).append('\n');
+        if (noVacio(v.getProximoAceite())) sb.append("Proximo cambio de aceite: ").append(v.getProximoAceite()).append('\n');
+        if (noVacio(v.getFechaMantencion())) sb.append("Fecha mantencion: ").append(v.getFechaMantencion()).append('\n');
         for (DetalleVehiculo d : v.getDetalles()) {
             if (noVacio(d.getClave())) {
                 sb.append(ascii(d.getClave())).append(": ").append(ascii(d.getValor())).append('\n');

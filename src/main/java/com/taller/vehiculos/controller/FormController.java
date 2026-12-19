@@ -26,6 +26,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.control.CheckBox;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.GridPane;
 
@@ -72,6 +73,8 @@ public class FormController {
     @FXML private TextField txtCliente;
     @FXML private TextField txtTelefono;
     @FXML private DatePicker dpFecha;
+    @FXML private DatePicker dpProximoAceite;
+    @FXML private DatePicker dpMantencion;
     @FXML private TextArea txtObservaciones;
     @FXML private GridPane gridEspecificos;
     @FXML private TextField txtClave;
@@ -86,6 +89,7 @@ public class FormController {
     @FXML private TableColumn<Trabajo, String> colTrabajoFecha;
     @FXML private TableColumn<Trabajo, String> colTrabajoDescripcion;
     @FXML private TableColumn<Trabajo, Number> colTrabajoCosto;
+    @FXML private TableColumn<Trabajo, Boolean> colTrabajoPagado;
     @FXML private Label lblTotal;
 
     @FXML
@@ -103,6 +107,37 @@ public class FormController {
             protected void updateItem(Number item, boolean empty) {
                 super.updateItem(item, empty);
                 setText(empty || item == null ? null : String.format("$%,.2f", item.doubleValue()));
+            }
+        });
+        colTrabajoPagado.setCellValueFactory(new PropertyValueFactory<>("pagado"));
+        colTrabajoPagado.setCellFactory(col -> new TableCell<>() {
+            private final CheckBox casilla = new CheckBox();
+
+            {
+                casilla.setOnAction(e -> {
+                    Trabajo t = getTableRow() == null ? null : getTableRow().getItem();
+                    if (t != null) {
+                        t.setPagado(casilla.isSelected());
+                        if (t.getId() > 0) {
+                            try {
+                                dao.actualizarPagado(t.getId(), casilla.isSelected());
+                            } catch (Exception ex) {
+                                error("Error de base de datos",
+                                        "No se pudo guardar el estado de pago: " + ex.getMessage());
+                            }
+                        }
+                    }
+                });
+            }
+
+            @Override
+            protected void updateItem(Boolean item, boolean empty) {
+                super.updateItem(item, empty);
+                Trabajo t = empty ? null : getTableRow() == null ? null : getTableRow().getItem();
+                setGraphic(t == null ? null : casilla);
+                if (t != null) {
+                    casilla.setSelected(t.isPagado());
+                }
             }
         });
 
@@ -156,6 +191,8 @@ public class FormController {
                 throw new ValidacionException("• La fecha de ingreso es obligatoria.");
             }
             v.setFechaIngreso(dpFecha.getValue().toString());
+            v.setProximoAceite(dpProximoAceite.getValue() == null ? "" : dpProximoAceite.getValue().toString());
+            v.setFechaMantencion(dpMantencion.getValue() == null ? "" : dpMantencion.getValue().toString());
             v.setObservaciones(texto(txtObservaciones));
 
             for (Map.Entry<String, TextField> e : camposEspecificos.entrySet()) {
@@ -207,6 +244,8 @@ public class FormController {
         detalles.clear();
         trabajos.clear();
         dpFecha.setValue(LocalDate.now());
+        dpProximoAceite.setValue(null);
+        dpMantencion.setValue(null);
         dpFechaTrabajo.setValue(LocalDate.now());
         lblTitulo.setText("Registrar nuevo vehículo");
     }
@@ -285,6 +324,8 @@ public class FormController {
         txtCliente.setText(n(v.getClienteNombre()));
         txtTelefono.setText(n(v.getClienteTelefono()));
         dpFecha.setValue(parsearFecha(v.getFechaIngreso()));
+        dpProximoAceite.setValue(parsearFecha(v.getProximoAceite()));
+        dpMantencion.setValue(parsearFecha(v.getFechaMantencion()));
         txtObservaciones.setText(n(v.getObservaciones()));
 
         for (Map.Entry<String, TextField> e : camposEspecificos.entrySet()) {
@@ -302,7 +343,7 @@ public class FormController {
             }
         }
         for (Trabajo t : v.getTrabajos()) {
-            trabajos.add(new Trabajo(t.getId(), t.getFecha(), t.getDescripcion(), t.getCosto()));
+            trabajos.add(new Trabajo(t.getId(), t.getFecha(), t.getDescripcion(), t.getCosto(), t.isPagado()));
         }
         lblTitulo.setText("Editando vehículo #" + v.getId());
     }
