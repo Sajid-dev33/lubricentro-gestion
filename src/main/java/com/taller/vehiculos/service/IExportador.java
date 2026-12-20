@@ -22,6 +22,13 @@ public interface IExportador {
 
     File exportarQrPaginaWeb(Vehiculo v, Window owner);
 
+    /**
+     * QR que abre la ficha online (página estática pública) con los datos del
+     * vehículo. Funciona desde cualquier celular con internet, sin estar en
+     * la misma red que el programa.
+     */
+    File exportarQrFichaOnline(Vehiculo v, Window owner);
+
     File exportarCsv(List<Vehiculo> vehiculos, Window owner);
 
     void imprimirTarjeta(Vehiculo v, Window owner);

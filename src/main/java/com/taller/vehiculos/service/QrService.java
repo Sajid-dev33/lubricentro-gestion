@@ -9,6 +9,8 @@ import com.taller.vehiculos.model.Trabajo;
 import com.taller.vehiculos.model.Vehiculo;
 
 import java.io.ByteArrayOutputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 
 /**
@@ -17,6 +19,15 @@ import java.text.Normalizer;
  * ningún sitio de internet.
  */
 public final class QrService {
+
+    /**
+     * Dirección de la ficha online (página estática en GitHub Pages, carpeta docs/).
+     * Se puede cambiar sin recompilar pasando la propiedad del sistema -Dficha.url.base=...
+     * OJO: si algún día cambia esta dirección, los QRs ya impresos dejan de abrir;
+     * por eso la boleta también conserva la opción del QR de texto privado.
+     */
+    public static final String URL_BASE_FICHA = System.getProperty("ficha.url.base",
+            "https://sajid-dev33.github.io/lubricentro-gestion/ficha.html");
 
     private QrService() {
     }
@@ -30,6 +41,39 @@ public final class QrService {
         } catch (Exception e) {
             throw new RuntimeException("No se pudo generar el código QR: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * URL de la ficha online del vehículo. Los datos viajan en el fragmento (#) de
+     * la URL: esa parte NUNCA llega a ningún servidor, el navegador la procesa
+     * localmente. Se dejan fuera teléfono, nombre del cliente y VIN (datos sensibles),
+     * y se usan claves cortas para que el QR sea fácil de escanear desde el papel.
+     */
+    public static String urlFichaOnline(Vehiculo v) {
+        StringBuilder sb = new StringBuilder(URL_BASE_FICHA);
+        sb.append('#');
+        agregarParametro(sb, "i", String.valueOf(v.getId()));
+        agregarParametro(sb, "t", v.getTipo());
+        agregarParametro(sb, "b", v.getMarca());
+        agregarParametro(sb, "mo", v.getModelo());
+        agregarParametro(sb, "a", v.getAnio() == null ? "" : String.valueOf(v.getAnio()));
+        agregarParametro(sb, "p", v.getPlaca());
+        agregarParametro(sb, "km", v.getKilometraje() == null ? "" : String.valueOf(v.getKilometraje()));
+        agregarParametro(sb, "f", v.getFechaIngreso());
+        agregarParametro(sb, "oa", v.getProximoAceite());
+        agregarParametro(sb, "fm", v.getFechaMantencion());
+        return sb.toString();
+    }
+
+    private static void agregarParametro(StringBuilder sb, String clave, String valor) {
+        if (valor == null || valor.isBlank()) {
+            return;
+        }
+        if (sb.charAt(sb.length() - 1) != '#') {
+            sb.append('&');
+        }
+        sb.append(clave).append('=')
+          .append(URLEncoder.encode(valor.trim(), StandardCharsets.UTF_8));
     }
 
     public static String contenido(Vehiculo v) {

@@ -110,9 +110,10 @@ public class ListaController {
 
         ButtonType btnPdf = new ButtonType("Exportar tarjeta PDF", ButtonBar.ButtonData.LEFT);
         ButtonType btnQr = new ButtonType("Exportar QR (PNG)", ButtonBar.ButtonData.LEFT);
+        ButtonType btnQrFicha = new ButtonType("QR ficha online", ButtonBar.ButtonData.LEFT);
         ButtonType btnQrWeb = new ButtonType("QR de página web", ButtonBar.ButtonData.LEFT);
         ButtonType btnImprimir = new ButtonType("Imprimir", ButtonBar.ButtonData.LEFT);
-        dialogo.getDialogPane().getButtonTypes().setAll(btnPdf, btnQr, btnQrWeb, btnImprimir, ButtonType.CLOSE);
+        dialogo.getDialogPane().getButtonTypes().setAll(btnPdf, btnQr, btnQrFicha, btnQrWeb, btnImprimir, ButtonType.CLOSE);
         dialogo.setResultConverter(bt -> {
             Window ventana = dialogo.getDialogPane().getScene().getWindow();
             try {
@@ -125,6 +126,15 @@ public class ListaController {
                     File f = exportador.exportarQrPng(v, ventana);
                     if (f != null) {
                         info("Código QR generado", "El QR se guardó en:\n" + f.getAbsolutePath());
+                    }
+                } else if (bt == btnQrFicha) {
+                    File f = exportador.exportarQrFichaOnline(v, ventana);
+                    if (f != null) {
+                        info("QR ficha online generado",
+                                "El QR se guardó en:\n" + f.getAbsolutePath()
+                                        + "\n\nAl escanearlo con cualquier celular (aun con datos móviles) se abre una"
+                                        + " página con la ficha del vehículo. Los datos viajan dentro del propio QR y"
+                                        + " no se guardan en ningún servidor.");
                     }
                 } else if (bt == btnQrWeb) {
                     File f = exportador.exportarQrPaginaWeb(v, ventana);

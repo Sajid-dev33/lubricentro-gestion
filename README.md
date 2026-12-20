@@ -141,9 +141,29 @@ y usa la excepción `ValidacionException`, que acumula y muestra **todos** los e
 - **Tipos de vehículo y sus campos específicos:** edita el mapa `CAMPOS_POR_TIPO` al inicio de
   `FormController.java`. Cada tipo es una lista de nombres de campos; se guardan como detalles
   adicionales en la base de datos.
-- **QR:** el QR normal lleva los datos dentro del propio código (texto privado, nada se
-  publica en internet: `QrService.contenido(...)`). Con el botón **"QR de página web"** se genera
-  un QR con la dirección local de la ficha (servida por `ServidorFicha` en tu propia red/LAN).
+- **QR:** hay tres modos:
+  1. **QR normal (boleta):** abre la **ficha online** en el celular del cliente
+     (`QrService.urlFichaOnline(...)`). Los datos viajan **dentro del propio QR** en el fragmento
+     (`#`) de la URL: esa parte nunca llega a ningún servidor, el navegador la lee localmente.
+     No incluye teléfono, nombre del cliente ni VIN.
+  2. **QR de texto privado:** lleva todos los datos dentro del propio código
+     (`QrService.contenido(...)`). Funciona para siempre, sin internet.
+  3. **QR de página web (local):** ficha servida por el programa en la red WiFi local
+     (`ServidorFicha`), solo con celulares conectados al mismo WiFi.
+
+### Activar la ficha online (una sola vez, 2 minutos)
+
+La página vive en `docs/ficha.html` de este repositorio y se publica gratis con GitHub Pages:
+
+1. Entra al repo en github.com → **Settings → Pages**.
+2. En **Build and deployment → Source** elige **Deploy from a branch**.
+3. En **Branch** elige `main` y la carpeta `/docs`, y presiona **Save**.
+4. Espera 1-2 minutos. La ficha quedará en:
+   `https://sajid-dev33.github.io/lubricentro-gestion/ficha.html`
+
+Mientras Pages no esté activado, los QRs apuntan a una página que aún no existe.
+Si el repo cambia de nombre o de dueño, actualiza `QrService.URL_BASE_FICHA` (o usa la
+propiedad del sistema `-Dficha.url.base=...`).
 - **Diseño del PDF:** `ExportService.exportarTarjetaPdf(...)`. La boleta sale en **tamaño carta**
   (la hoja se llena al imprimir, no queda un cuarto usado), con letra grande y **solo los campos
   donde se escribió algo**.

@@ -99,11 +99,14 @@ public class ExportService implements IExportador {
                     + "  |  " + n(v.getTipo()));
             out.lineaSeparadora();
 
-            byte[] qr = QrService.generarPng(QrService.contenido(v), 400);
+            // El QR de la boleta abre la ficha online (página pública): funciona en
+            // cualquier celular con internet. Los datos van en el fragmento (#) de la
+            // URL, que nunca llega a ningún servidor.
+            byte[] qr = QrService.generarPng(QrService.urlFichaOnline(v), 400);
             PDImageXObject imagen = PDImageXObject.createFromByteArray(doc, qr, "qr.png");
             out.imagen(imagen, 452, 620, 110, 110);
             out.rectangulo(452, 620, 110, 110);
-            out.textoEn(458, 607, 8, "Escanea para ver la información");
+            out.textoEn(452, 607, 8, "Escanea con tu celular");
 
             // Solo se escriben los datos generales donde el usuario escribió algo.
             out.dato("ID", String.valueOf(v.getId()), 40);
@@ -223,6 +226,21 @@ public class ExportService implements IExportador {
         }
         try {
             byte[] png = QrService.generarPng(url, 600);
+            Files.write(destino.toPath(), png);
+            return destino;
+        } catch (Exception e) {
+            throw new ExportacionException("No se pudo generar el código QR: " + mensaje(e), e);
+        }
+    }
+
+    @Override
+    public File exportarQrFichaOnline(Vehiculo v, Window owner) {
+        File destino = elegirArchivo(owner, "qr_ficha_online_" + nombreArchivo(v) + ".png");
+        if (destino == null) {
+            return null;
+        }
+        try {
+            byte[] png = QrService.generarPng(QrService.urlFichaOnline(v), 600);
             Files.write(destino.toPath(), png);
             return destino;
         } catch (Exception e) {
