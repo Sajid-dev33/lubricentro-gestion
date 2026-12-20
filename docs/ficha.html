@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Ficha del vehículo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #eef2f7;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 24px 14px;
+  }
+  .tarjeta {
+    background: #ffffff;
+    width: 100%;
+    max-width: 480px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 8px 30px rgba(15, 23, 42, 0.15);
+  }
+  .cabecera {
+    background: linear-gradient(135deg, #0f172a, #1e3a8a);
+    color: #ffffff;
+    padding: 22px 20px 18px;
+  }
+  .logo { display: none; max-width: 200px; max-height: 80px; margin-bottom: 10px; }
+  .titulo { font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+  .subtitulo { font-size: 13px; opacity: 0.75; margin-top: 4px; }
+  .contenido { padding: 20px; }
+  table { width: 100%; border-collapse: collapse; }
+  tr { border-bottom: 1px solid #eef2f7; }
+  tr:last-child { border-bottom: none; }
+  td { padding: 10px 4px; font-size: 15px; vertical-align: top; }
+  td.k { color: #64748b; width: 45%; font-size: 13px; padding-top: 12px; }
+  td.v { color: #0f172a; font-weight: 600; word-break: break-word; }
+  .aviso {
+    margin: 18px 20px 22px;
+    padding: 14px;
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+    border-radius: 10px;
+    color: #92400e;
+    font-size: 13px;
+    display: none;
+  }
+  .pie {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 11px;
+    padding: 0 20px 18px;
+  }
+</style>
+</head>
+<body>
+<div class="tarjeta">
+  <div class="cabecera">
+    <img id="logo" class="logo" src="logo-lubricentro.png" alt="Logo del lubricentro">
+    <div class="titulo">TARJETA DEL VEHÍCULO</div>
+    <div class="subtitulo" id="subtitulo"></div>
+  </div>
+  <div class="contenido">
+    <table id="datos" aria-live="polite"></table>
+  </div>
+  <div class="aviso" id="aviso">
+    Esta ficha no contiene datos. Escanea el código QR impreso en la boleta de tu vehículo.
+  </div>
+  <div class="pie">Los datos viajan dentro del propio QR: nada se guarda en internet.</div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Campos del fragmento (#) de la URL. El fragmento NUNCA llega a ningún
+  // servidor: el navegador lo procesa localmente en el teléfono del cliente.
+  var CAMPOS = [
+    { clave: "i",   etiqueta: "ID" },
+    { clave: "t",   etiqueta: "Tipo" },
+    { clave: "b",   etiqueta: "Marca" },
+    { clave: "mo",  etiqueta: "Modelo" },
+    { clave: "a",   etiqueta: "Año" },
+    { clave: "p",   etiqueta: "Placa" },
+    { clave: "km",  etiqueta: "Kilometraje actual" },
+    { clave: "f",   etiqueta: "Fecha de ingreso", fecha: true },
+    { clave: "oa",  etiqueta: "Próximo cambio de aceite", fecha: true },
+    { clave: "fm",  etiqueta: "Fecha de mantención", fecha: true }
+  ];
+
+  function parametroUnico(fragmento, clave) {
+    // Evita duplicados maliciosos tipo #i=1&i=2
+    var valores = fragmento.getAll(clave);
+    return valores.length === 1 ? valores[0] : "";
+  }
+
+  function formatearFecha(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+    return m ? m[3] + "/" + m[2] + "/" + m[1] : iso.trim();
+  }
+
+  function agregarFila(tabla, etiqueta, valor) {
+    var fila = document.createElement("tr");
+    var tdK = document.createElement("td");
+    tdK.className = "k";
+    tdK.textContent = etiqueta + ":";
+    var tdV = document.createElement("td");
+    tdV.className = "v";
+    tdV.textContent = valor; // textContent: nunca se interpreta como HTML
+    fila.appendChild(tdK);
+    fila.appendChild(tdV);
+    tabla.appendChild(fila);
+  }
+
+  try {
+    var hash = window.location.hash.replace(/^#/, "");
+    var params = new URLSearchParams(hash);
+    var tabla = document.getElementById("datos");
+    var escritos = 0;
+
+    for (var i = 0; i < CAMPOS.length; i++) {
+      var campo = CAMPOS[i];
+      var bruto = parametroUnico(params, campo.clave);
+      if (bruto === null || bruto === "" || !bruto.trim()) {
+        continue;
+      }
+      var valor = campo.fecha ? formatearFecha(bruto) : bruto.trim();
+      agregarFila(tabla, campo.etiqueta, valor);
+      escritos++;
+    }
+
+    var marca = (parametroUnico(params, "b") || "").trim();
+    var placa = (parametroUnico(params, "p") || "").trim();
+    document.getElementById("subtitulo").textContent =
+      (marca ? marca + " " : "") + (placa ? "· " + placa : "");
+
+    if (escritos === 0) {
+      document.getElementById("aviso").style.display = "block";
+    }
+
+    // Muestra el logo solo si el lubricentro ya subió su imagen.
+    var logo = document.getElementById("logo");
+    logo.addEventListener("error", function () { logo.style.display = "none"; });
+    logo.addEventListener("load", function () { logo.style.display = "block"; });
+  } catch (e) {
+    document.getElementById("aviso").style.display = "block";
+  }
+})();
+</script>
+</body>
+</html>
